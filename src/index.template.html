@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inkdex · .note a PDF con índice</title>
+<meta name="claude:search" content="Inkdex convierte cuadernos .note de Supernote en PDF dentro del navegador, sin subir archivos. Permite quitar o mantener la plantilla, ordenar los estilos de subrayado de los títulos, elegir qué hacer con las estrellas y poner nombres propios a los marcadores. Interfaz en blanco y negro con aire de tinta electrónica, al estilo de un conversor tipo iLovePDF.">
+<meta name="description" content="Convierte cuadernos .note de Supernote en PDF con índice de títulos, sin plantilla y sin subir tus archivos.">
+<style>
+@font-face{font-family:"Schibsted Grotesk";font-weight:400;font-display:swap;src:url(data:font/woff2;base64,{{FONT400}}) format("woff2")}
+@font-face{font-family:"CMU Serif";font-weight:400;font-display:swap;src:url(data:font/otf;base64,{{CMUR}}) format("opentype")}
+@font-face{font-family:"CMU Serif";font-weight:700;font-display:swap;src:url(data:font/otf;base64,{{CMUB}}) format("opentype")}
+@font-face{font-family:"Schibsted Grotesk";font-weight:700;font-display:swap;src:url(data:font/woff2;base64,{{FONT700}}) format("woff2")}
+/* Tinta electrónica: blanco del Supernote, negro puro y sus dos grises (#9d9d9d, #c9c9c9). */
+:root{color-scheme:light dark;--bg:light-dark(#fefefe,#000);--ink:light-dark(#000,#fefefe);--soft:light-dark(#5c5c5c,#b4b4b4);--line:light-dark(#000,#fefefe);--mist:light-dark(#c9c9c9,#3c3c3c);--fog:light-dark(#efefed,#161616);--paper:#fefefe;--r:14px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}
+button,input,label{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1240px;margin:0 auto;padding:20px 24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:-.01em}
+.brand svg{width:28px;height:28px}
+.lang{display:flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.lang button{border:0;background:none;padding:6px 14px;min-height:36px;cursor:pointer;font-weight:700;font-size:14px}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 28 28" aria-hidden="true"><defs><clipPath id="bc"><rect x="1.5" y="1.5" width="25" height="25" rx="6"/></clipPath></defs>
+      <rect x="1.5" y="1.5" width="25" height="25" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+      <g clip-path="url(#bc)" stroke="currentColor" stroke-width="2"><path d="M-4 12 12 -4M-4 20 20 -4M-4 28 28 -4M4 28 28 4M12 28 28 12M20 28 28 20"/></g></svg>
+    Inkdex
+  </div>
+  <div class="lang" role="group" aria-label="Idioma / Language">
+    <button type="button" data-lang="es" aria-pressed="true">ES</button>
+    <button type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:8px 24px 64px;display:grid;gap:28px 48px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:960px){main{grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-areas:"intro sheet" "drop sheet" "files sheet"}
+  .intro{grid-area:intro}.drop{grid-area:drop}.files{grid-area:files}.sheet-wrap{grid-area:sheet;align-self:start;position:sticky;top:16px}}
+.intro h1{font-size:clamp(34px,5vw,50px);letter-spacing:-.02em;max-width:16ch}
+.intro p{margin:16px 0 0;max-width:58ch;color:var(--soft);font-size:17.5px}
+</style>
+<main>
+<section class="intro">
+  <h1 data-i18n="title">Tus cuadernos .note, en PDF con índice</h1>
+  <p data-i18n="lead">Quita la plantilla, ordena tus títulos y llévate un PDF que se navega como tu Supernote. Todo se procesa en tu dispositivo: tus archivos no se suben a ningún sitio.</p>
+</section>
+
+<style>
+.drop{border:2px dashed var(--line);border-radius:var(--r);padding:40px 24px;text-align:center;display:grid;gap:10px;justify-items:center;transition:background .15s}
+.drop.over{border-style:solid;background:repeating-linear-gradient(-45deg,var(--mist) 0 2px,transparent 2px 10px)}
+.drop strong{font-size:23px;line-height:1.2}
+.drop .or{color:var(--soft);font-size:15px}
+.drop small{color:var(--soft);font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid var(--line);background:none;font-weight:700;font-size:15.5px;cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn.quiet{border-color:var(--mist)}
+.btn:hover{text-decoration:underline;text-underline-offset:3px}
+.btn[disabled]{opacity:.45;cursor:default}
+</style>
+<section class="drop" id="drop" aria-labelledby="drop-title">
+  <strong id="drop-title" data-i18n="drop">Suelta aquí tus archivos .note</strong>
+  <span class="or" data-i18n="dropOr">o</span>
+  <button type="button" class="btn primary" id="choose" data-i18n="choose">Elegir archivos</button>
+  <small data-i18n="dropHint">Puedes añadir varios a la vez.</small>
+  <input type="file" id="picker" multiple hidden>
+</section>
+
+
+<style>
+.files{display:grid;gap:16px;align-content:start}
+.file-list{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.empty{margin:0;color:var(--soft)}
+.file{border:1.5px solid var(--line);border-radius:var(--r);padding:18px 20px;display:grid;gap:14px}
+.file-head{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.file-name{font-weight:700;font-size:18px;overflow-wrap:anywhere}
+.remove{width:40px;height:40px;border-color:var(--mist)}
+.stats{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.stats li{border:1.5px solid var(--mist);border-radius:999px;padding:2px 12px;font-size:14px}
+.field{display:grid;gap:6px;font-size:14.5px;color:var(--soft)}
+.field input,.name-list input{font-size:16px;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+.names summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center;gap:10px;list-style:none}
+.names summary::-webkit-details-marker,.pages summary::-webkit-details-marker{display:none}
+.names summary::before{content:"";flex:none;width:0;height:0;border-style:solid;border-width:6px 0 6px 9px;border-color:transparent transparent transparent currentColor;transition:transform .15s}
+.names[open] summary::before,.pages[open] summary::before,.faq details[open] summary::before{transform:rotate(90deg)}
+.names .count{font-weight:400;color:var(--soft)}
+.names .hint{margin:4px 0 12px;color:var(--soft);font-size:14.5px;max-width:60ch}
+.row-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.file-btn{cursor:pointer}
+.notice{margin:8px 0 0;font-size:14.5px}
+.notice:empty{display:none}
+.name-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;max-height:460px;overflow:auto;padding-inline-end:4px}
+.name-list li{display:grid;grid-template-columns:minmax(0,9rem) minmax(0,1fr);gap:10px;align-items:center;padding-inline-start:calc(var(--lv) * 14px)}
+.thumb{display:block;height:40px;background:var(--paper);border-radius:6px;border:1px solid var(--mist);overflow:hidden;padding:3px 6px}
+.thumb canvas{height:100%;width:auto;max-width:100%;object-fit:contain;object-position:left center;display:block}
+.progress{display:grid;gap:6px}
+.bar{height:10px;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:var(--ink);transition:width .15s linear}
+.bar.indeterminate span{width:100%;background:repeating-linear-gradient(-45deg,var(--ink) 0 4px,transparent 4px 10px);background-size:28px 28px;animation:slide 1s linear infinite}
+@keyframes slide{to{background-position:28px 0}}
+.ptext,.meta-done{font-size:14.5px;color:var(--soft)}
+.error{margin:0;padding:10px 14px;border-radius:10px;border:1.5px solid var(--line);background:repeating-linear-gradient(-45deg,var(--fog) 0 6px,var(--bg) 6px 12px);font-weight:700}
+.global{display:flex;flex-wrap:wrap;gap:10px}
+.fields{display:grid;gap:12px}
+@media (min-width:700px){.is-adv .fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.howto{border-inline-start:3px solid var(--mist);padding:2px 0 2px 14px;margin:8px 0 14px;display:grid;gap:8px;font-size:15px;max-width:66ch}
+.howto p{margin:0}
+.ex-label{font-weight:700}
+.example{margin:0;padding:12px 14px;border-radius:10px;background:var(--fog);border:1.5px solid var(--mist);font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-x:auto}
+.notice{font-weight:700}
+.pages summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center;gap:10px;list-style:none}
+.pages summary::before{content:"";flex:none;width:0;height:0;border-style:solid;border-width:6px 0 6px 9px;border-color:transparent transparent transparent currentColor;transition:transform .15s}
+.pages .count{font-weight:400;color:var(--soft)}
+.pages .hint{margin:4px 0 12px;color:var(--soft);font-size:14.5px;max-width:60ch}
+.range-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.range-row input{flex:1 1 200px;font-size:16px;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;max-height:560px;overflow:auto;padding:4px}
+.pg{position:relative;display:grid;gap:4px;justify-items:center;padding:6px;border-radius:10px;border:1.5px solid var(--mist);background:var(--bg);cursor:pointer;color:var(--ink);font-size:13px}
+.pg canvas,.pg .ph{width:100%;height:auto;aspect-ratio:3/4;display:block;background:#fff;border-radius:3px;box-shadow:0 0 0 1px var(--mist)}
+.pg[aria-pressed=false]{opacity:.38}
+.pg[aria-pressed=false] canvas{filter:grayscale(1)}
+.pg[aria-pressed=true]{border-color:var(--line)}
+.pg .num{font-weight:700}
+.pg .zoom{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;border:1.5px solid #000;background:#fefefe;color:#000;display:grid;place-items:center;cursor:zoom-in}
+.pg .zoom svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+dialog.viewer{border:1.5px solid var(--line);border-radius:var(--r);padding:16px;background:var(--bg);color:var(--ink);max-width:min(96vw,760px);width:100%}
+dialog.viewer::backdrop{background:rgba(0,0,0,.6)}
+.viewer .vbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.viewer .vimg{display:grid;place-items:center;min-height:200px}
+.viewer canvas{max-width:100%;max-height:78vh;height:auto;background:#fff;border:1px solid var(--mist)}
+</style>
+<section class="files" aria-live="polite">
+  <ul class="file-list" id="files"></ul>
+  <div class="global" id="global" hidden>
+    <button type="button" class="btn primary" id="convert-all" data-i18n="convertAll">Crear todos los PDF</button>
+    <button type="button" class="btn" id="zip" hidden data-i18n="downloadZip">Descargar todos (.zip)</button>
+  </div>
+</section>
+
+<style>
+.sheet-wrap{display:grid;gap:10px}
+.sheet{position:relative;background:var(--paper);color:#000;border:1.5px solid var(--line);border-radius:var(--r);padding:28px 24px 24px;isolation:isolate;overflow:hidden}
+.sheet::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle,#9d9d9d 1.3px,transparent 1.6px) 0 0/22px 22px;transition:opacity .45s ease}
+.sheet.no-template::before{opacity:0}
+.sheet h2{font-size:30px;letter-spacing:-.01em}
+.sheet .sub{margin:6px 0 0;color:#5c5c5c;font-size:14.5px}
+.sheet h3{font-size:16px;margin:24px 0 4px}
+.sheet .hint{margin:0 0 10px;color:#5c5c5c;font-size:14.5px;max-width:52ch}
+.seg{display:flex;flex-wrap:wrap;border:1.5px solid #000;border-radius:12px;overflow:hidden;background:#fefefe}
+.seg button{flex:1 1 auto;border:0;border-inline-start:1.5px solid #000;background:none;color:#000;min-height:44px;padding:0 14px;font-weight:700;font-size:15px;cursor:pointer}
+.seg button:first-child{border-inline-start:0}
+.seg button[aria-pressed=true]{background:#000;color:#fefefe}
+.sheet :focus-visible{outline-color:#000}
+.ladder{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rung{display:flex;align-items:center;gap:6px;background:#fefefe;border-radius:8px}
+.indent{flex:1 1 auto;min-width:0;overflow:hidden;display:flex;align-items:center;gap:8px;padding-inline-start:calc(var(--lv) * 24px);transition:padding .2s ease}
+.rung.off .chip,.rung.off .leader{opacity:.3}
+.leader{flex:1 1 0;border-bottom:2px dotted #9d9d9d;min-width:6px}
+.chip{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;display:inline-block;padding:4px 10px;border-radius:4px;font-weight:700;font-size:15px;white-space:nowrap}
+.s-stripes{color:#000;background:repeating-linear-gradient(-45deg,#9d9d9d 0 2px,#fefefe 2px 7px);text-shadow:0 0 3px #fefefe,0 0 3px #fefefe,0 0 2px #fefefe}
+.s-graywhite{background:#9d9d9d;color:#fefefe}
+.s-grayblack{background:#c9c9c9;color:#000}
+.s-blackwhite{background:#000;color:#fefefe}
+.icon{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:999px;border:1.5px solid currentColor;background:none;cursor:pointer;flex:none;color:inherit}
+.icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.icon[disabled]{opacity:.25;cursor:default}
+.sheet .icon{width:36px;height:36px;color:#000}
+.check{display:inline-grid;place-items:center;width:36px;height:36px;cursor:pointer;flex:none}
+.check input{width:20px;height:20px;accent-color:#000;margin:0;cursor:pointer}
+@media (max-width:520px){.indent{padding-inline-start:calc(var(--lv) * 10px)}.chip{font-size:13.5px;padding:4px 7px}.seg button{font-size:14px;padding:0 8px}}
+.engine{font-size:13px;color:var(--soft);margin:0;padding-inline-start:4px}
+html:not(.is-adv) .adv{display:none!important}
+.is-adv .sheet-wrap{position:static}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.switch{display:inline-flex;align-items:center;gap:10px;border:0;background:none;cursor:pointer;font-weight:700;font-size:15px;color:#000;min-height:44px;padding:0}
+.switch .track{width:46px;height:28px;border:1.5px solid #000;border-radius:999px;position:relative;background:#fefefe;flex:none;transition:background .2s}
+.switch .knob{position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#000;transition:transform .2s}
+.switch[aria-checked=true] .track{background:repeating-linear-gradient(-45deg,#000 0 2px,#fefefe 2px 6px)}
+.switch[aria-checked=true] .knob{transform:translateX(18px);box-shadow:0 0 0 3px #fefefe}
+.tpl-custom{margin-top:12px;display:grid;gap:10px}
+.tpl-file{display:flex;align-items:center;gap:12px;font-weight:700;font-size:14.5px;overflow-wrap:anywhere}
+.tpl-file img{width:54px;height:72px;border:1.5px solid #000;border-radius:6px;object-fit:cover;background:#fff;flex:none}
+.sheet .hint.strong{color:#000;font-weight:700}
+.sheet .tpl-custom .hint{margin:0}
+.sheet .btn{color:#000;border-color:#000}
+.sheet .btn.primary{background:#000;color:#fefefe}
+.sheet .btn.quiet{border-color:#9d9d9d}
+.hd-preview{border:1.5px dashed #9d9d9d;border-radius:10px;padding:14px 12px 16px;background:#fefefe;display:grid;gap:4px;min-height:64px;overflow:hidden;line-height:1.1}
+.hd-preview b,.hd-preview span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd-preview span{color:#000}
+.ctl-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center;margin-top:12px}
+.ctl-l{font-size:14.5px;font-weight:700;color:#000}
+.seg.small button{min-height:40px;font-size:14px;padding:0 10px}
+.range{display:flex;align-items:center;gap:10px}
+.range input{flex:1;accent-color:#000;min-height:32px}
+.range output{font-variant-numeric:tabular-nums;font-size:14px;min-width:3ch;text-align:end;color:#000}
+@media (max-width:420px){.ctl-grid{grid-template-columns:minmax(0,1fr)}}
+.covers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.covers button{display:grid;gap:6px;justify-items:center;border:1.5px solid #c9c9c9;border-radius:10px;background:#fefefe;padding:8px 4px;cursor:pointer;font-weight:700;font-size:13px;color:#000;min-height:44px}
+.covers button[aria-pressed=true]{border-color:#000;box-shadow:inset 0 0 0 1.5px #000}
+.cv{position:relative;display:block;width:48px;height:64px;border:1px solid #9d9d9d;background:#fff;overflow:hidden}
+.cv-none::after{content:"";position:absolute;left:8px;right:8px;top:50%;border-top:1.5px solid #c9c9c9}
+.cv-minimal i{position:absolute;left:7px;top:24px;width:10px;height:2px;background:#000}
+.cv-minimal b{position:absolute;left:7px;top:28px;font:700 12px/1 Helvetica,Arial,sans-serif}
+.cv-minimal em{position:absolute;left:7px;bottom:6px;width:16px;border-top:1.5px solid #c9c9c9}
+.cv-latex b{position:absolute;left:0;right:0;top:16px;text-align:center;font:400 9px/1 "CMU Serif",serif}
+.cv-latex em{position:absolute;left:14px;right:14px;top:30px;border-top:1px solid #9d9d9d;box-shadow:0 5px 0 -0.5px #c9c9c9}
+.cv-block{background:linear-gradient(#000 0 50%,#fff 50%)}
+.cv-block b{position:absolute;left:6px;top:20px;color:#fff;font:700 12px/1 Helvetica,Arial,sans-serif}
+.check-row{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14.5px;color:#000;min-height:36px;cursor:pointer}
+.check-row input{width:18px;height:18px;accent-color:#000;margin:0}
+.numfrom{margin-top:8px}
+@media (max-width:420px){.covers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<aside class="sheet-wrap" aria-labelledby="settings-title">
+  <div class="sheet" id="sheet">
+    <div class="sheet-head">
+      <h2 id="settings-title" data-i18n="settings">Ajustes</h2>
+      <button type="button" class="switch" id="adv" role="switch" aria-checked="false"><span class="track" aria-hidden="true"><span class="knob"></span></span><span data-i18n="advanced">Modo avanzado</span></button>
+    </div>
+    <p class="sub" data-i18n="settingsHint">Se aplican a todos los archivos.</p>
+    <p class="sub adv" data-i18n="advancedHint">Añade plantilla propia, cabecera del índice y nombres para el panel lateral.</p>
+
+    <h3 data-i18n="hierarchy">Orden de los títulos</h3>
+    <p class="hint" data-i18n="hierarchyHint">Mueve cada estilo de subrayado a la izquierda o a la derecha: así quedará la sangría en el índice y en el panel lateral.</p>
+    <ol class="ladder" id="ladder"></ol>
+
+    <h3 data-i18n="template">Plantilla de fondo</h3>
+    <div class="seg" role="group" aria-labelledby="tpl-l">
+      <span id="tpl-l" hidden>template</span>
+      <button type="button" data-tpl="remove" data-i18n="tplRemove">Quitar</button>
+      <button type="button" data-tpl="keep" data-i18n="tplKeep">Mantener</button>
+      <button type="button" data-tpl="custom" class="adv" data-i18n="tplCustom">Propia</button>
+    </div>
+    <div class="tpl-custom" id="tpl-custom" hidden></div>
+
+    <h3 data-i18n="stars">Páginas con estrella</h3>
+    <div class="seg" role="group">
+      <button type="button" data-stars="bookmarks" data-i18n="starsBookmarks">Panel lateral</button>
+      <button type="button" data-stars="index" data-i18n="starsIndex">Panel e índice</button>
+      <button type="button" data-stars="none" data-i18n="starsNone">No incluir</button>
+    </div>
+
+    <div class="adv">
+      <h3 data-i18n="cover">Portada</h3>
+      <p class="hint" data-i18n="coverHint">Usa el título y el subtítulo de cada archivo.</p>
+      <div class="covers" role="group">
+        <button type="button" data-cover="none"><span class="cv cv-none" aria-hidden="true"></span><span data-i18n="coverNone">Sin portada</span></button>
+        <button type="button" data-cover="minimal"><span class="cv cv-minimal" aria-hidden="true"><i></i><b>Aa</b><em></em></span><span data-i18n="coverMinimal">Minimal</span></button>
+        <button type="button" data-cover="latex"><span class="cv cv-latex" aria-hidden="true"><b>Título</b><em></em></span><span data-i18n="coverLatex">LaTeX</span></button>
+        <button type="button" data-cover="block"><span class="cv cv-block" aria-hidden="true"><b>Aa</b></span><span data-i18n="coverBlock">Bloque</span></button>
+      </div>
+      <label class="check-row"><input type="checkbox" id="cover-date"><span data-i18n="coverDate">Poner la fecha de hoy</span></label>
+
+      <h3 data-i18n="numbering">Números de página</h3>
+      <div class="seg small" role="group">
+        <button type="button" data-num="none" data-i18n="numNone">Sin números</button>
+        <button type="button" data-num="bottom-center" data-i18n="numBottomCenter">Abajo, centro</button>
+        <button type="button" data-num="bottom-corner" data-i18n="numBottomCorner">Abajo, esquina</button>
+        <button type="button" data-num="top-corner" data-i18n="numTopCorner">Arriba, esquina</button>
+      </div>
+      <div class="seg small numfrom" role="group">
+        <button type="button" data-numfrom="note" data-i18n="numFromNote">Como en el cuaderno</button>
+        <button type="button" data-numfrom="one" data-i18n="numFromOne">Desde 1</button>
+      </div>
+      <p class="hint" data-i18n="numHint">La portada y las páginas del índice no cuentan.</p>
+
+      <h3 data-i18n="stroke">Trazo</h3>
+      <div class="seg small" role="group">
+        <button type="button" data-stroke="image" data-i18n="strokeImage">Imagen</button>
+        <button type="button" data-stroke="vector" data-i18n="strokeVector">Vectorial</button>
+      </div>
+      <p class="hint" data-i18n="strokeHint">Vectorial convierte tu escritura en curvas.</p>
+    </div>
+
+    <div class="adv">
+      <h3 data-i18n="header">Cabecera del índice</h3>
+      <p class="hint" data-i18n="headerHint">El título sale arriba de la primera página del índice.</p>
+      <div class="hd-preview" id="hd-preview" aria-hidden="true"></div>
+      <div class="ctl-grid">
+        <span class="ctl-l" data-i18n="font">Fuente</span>
+        <div class="seg small" role="group">
+          <button type="button" data-font="helvetica" style="font-family:Helvetica,Arial,sans-serif" data-i18n="fontSans">Sans</button>
+          <button type="button" data-font="times" style="font-family:'Times New Roman',Times,serif" data-i18n="fontSerif">Serif</button>
+          <button type="button" data-font="courier" style="font-family:'Courier New',Courier,monospace" data-i18n="fontMono">Mono</button>
+          <button type="button" data-font="latex" style="font-family:'CMU Serif',serif" data-i18n="fontLatex">LaTeX</button>
+        </div>
+        <span class="ctl-l" data-i18n="align">Alineación</span>
+        <div class="seg small" role="group">
+          <button type="button" data-align="center" data-i18n="alignCenter">Centrado</button>
+          <button type="button" data-align="left" data-i18n="alignLeft">Izquierda</button>
+        </div>
+        <label class="ctl-l" for="title-size" data-i18n="titleSize">Tamaño del título</label>
+        <div class="range"><input type="range" id="title-size" min="40" max="140" step="2"><output id="title-size-v"></output></div>
+        <label class="ctl-l" for="sub-size" data-i18n="subtitleSize">Tamaño del subtítulo</label>
+        <div class="range"><input type="range" id="sub-size" min="24" max="90" step="2"><output id="sub-size-v"></output></div>
+      </div>
+    </div>
+  </div>
+  <p class="engine" id="engine"></p>
+</aside>
+</main>
+
+<style>
+.info{border-top:1.5px solid var(--line)}
+.info .in{max-width:1240px;margin:0 auto;padding:56px 24px 64px;display:grid;gap:48px}
+.info h2{font-size:clamp(30px,4vw,44px);letter-spacing:-.02em}
+.perf-top{display:grid;gap:20px;align-items:end}
+@media (min-width:900px){.perf-top{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.perf-top p{margin:12px 0 0;color:var(--soft);max-width:62ch}
+.big{display:flex;align-items:baseline;gap:14px}
+.big strong{font-size:clamp(64px,10vw,120px);line-height:.9;letter-spacing:-.04em}
+.big span{font-size:16px;max-width:18ch;color:var(--soft)}
+.charts{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.charts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.chart h3{font-size:18px;margin:0 0 14px}
+.bar-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin-bottom:12px;font-size:14.5px}
+.bar-row .bl{grid-column:1}
+.bar-row .bv{grid-column:2;grid-row:1;font-weight:700;white-space:nowrap}
+.bar-row .track{grid-column:1/3;height:14px;border-radius:4px;background:var(--fog);overflow:hidden}
+.bar-row .fill{display:block;height:100%;background:var(--mist);border-radius:4px}
+.bar-row.me .fill{background:var(--ink)}
+.bar-row.me .bl{font-weight:700}
+.perf-note{margin:0;color:var(--soft);font-size:14px;max-width:80ch}
+.faq{display:grid;gap:0;max-width:860px}
+.faq details{border-bottom:1.5px solid var(--mist)}
+.faq summary{cursor:pointer;font-weight:700;font-size:18px;padding:16px 0;min-height:44px;list-style:none;display:flex;align-items:center;gap:14px}
+.faq summary::before{content:"";flex:none;width:0;height:0;border-style:solid;border-width:6px 0 6px 9px;border-color:transparent transparent transparent currentColor;transition:transform .15s}
+.faq summary::-webkit-details-marker{display:none}
+.faq p{margin:0 0 18px;max-width:68ch;color:var(--soft)}
+</style>
+<section class="info" aria-labelledby="perf-title">
+  <div class="in">
+    <div class="perf-top">
+      <div>
+        <h2 id="perf-title" data-i18n="perfTitle">Rendimiento</h2>
+        <p data-i18n="perfLead">Medido con un cuaderno real de Supernote Manta.</p>
+      </div>
+      <div class="big"><strong id="perf-big">×18</strong><span data-i18n="bigLabel">más rápido que exportar en la tablet</span></div>
+    </div>
+    <div class="charts">
+      <div class="chart"><h3 data-i18n="chartTime">Tiempo hasta tener el PDF</h3><div id="chart-time"></div></div>
+      <div class="chart"><h3 data-i18n="chartSize">Tamaño del PDF</h3><div id="chart-size"></div></div>
+      <div class="chart"><h3 data-i18n="chartDecode">Descomprimir una página</h3><div id="chart-decode"></div></div>
+    </div>
+    <p class="perf-note" data-i18n="perfNote"></p>
+    <div>
+      <h2 data-i18n="faqTitle">Preguntas frecuentes</h2>
+      <div class="faq" id="faq-list"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.foot{background:var(--ink);color:var(--bg)}
+.foot .in{max-width:1240px;margin:0 auto;padding:40px 24px 48px;display:grid;gap:18px}
+.foot p{margin:0;max-width:62ch}
+.foot .lead{font-size:20px;font-weight:700;line-height:1.3}
+.foot .btn{border-color:var(--bg);color:var(--bg)}
+.foot .btn.primary{background:var(--bg);color:var(--ink)}
+.foot small{font-size:14px;opacity:.8;max-width:70ch}
+.foot :focus-visible{outline-color:var(--bg)}
+</style>
+<dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
+  <div class="vbar">
+    <button type="button" class="icon" id="v-prev"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></button>
+    <strong id="viewer-title"></strong>
+    <span class="row-actions">
+      <button type="button" class="icon" id="v-next"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg></button>
+      <button type="button" class="icon" id="v-close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button>
+    </span>
+  </div>
+  <div class="vimg" id="v-img"></div>
+</dialog>
+
+<footer class="foot">
+  <div class="in">
+    <p class="lead" data-i18n="footerLead">Inkdex es gratuito y de código abierto. Si te ahorra tiempo, puedes ayudar a que siga mejorando.</p>
+    <div class="row-actions" id="support-actions">
+      <a class="btn primary" id="link-donate" href="#" hidden data-i18n="donate">Hacer un donativo</a>
+      <a class="btn" id="link-code" href="#" hidden data-i18n="code">Ver el código en GitHub</a>
+    </div>
+    <small data-i18n="disclaimer">Inkdex no está afiliado a Supernote ni a Ratta.</small>
+  </div>
+</footer>
+
+<script id="lib-src">
+{{LIB}}
+</script>
+<script>
+const WORKER_SRC = {{WORKER}};
+const WASM_B64 = "{{WASM}}";
+{{APP}}
+</script>
+</body>
+</html>

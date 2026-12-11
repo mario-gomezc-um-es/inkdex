@@ -1,0 +1,11 @@
+{
+  "name": "inkdex",
+  "version": "1.0.0",
+  "description": "Supernote .note → PDF con índice, en el navegador",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "node build.mjs",
+    "build:wasm": "./build_wasm.sh"
+  }
+}

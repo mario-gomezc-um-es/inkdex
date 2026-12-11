@@ -1,0 +1,24 @@
+import fs from 'node:fs';
+import { parseNote, bytesReader, renderPage } from '../src/core.js';
+import { createCodec } from '../src/codec.js';
+const bytes = new Uint8Array(fs.readFileSync(process.argv[2]));
+const reader = bytesReader(bytes);
+const note = await parseNote(reader);
+const codec = await createCodec(fs.readFileSync(new URL('../src/rle.wasm', import.meta.url)));
+const idx = Number(process.argv[3] || 1);
+let t = performance.now();
+const r = await renderPage(reader, note, note.pages[idx], { keepTemplate: false, dst: codec.dst, decode: codec.decode });
+const t1 = performance.now();
+const z = await codec.vectorizeCurrent(r.width, r.height);
+const t2 = performance.now();
+console.log(`render ${(t1-t).toFixed(1)} ms, vector ${(t2-t1).toFixed(1)} ms, deflated ${(z.length/1024).toFixed(0)} KB`);
+// write a 1-page pdf
+const enc = new TextEncoder();
+const W = r.width, H = r.height;
+const objs = [`<</Type/Catalog/Pages 2 0 R>>`, `<</Type/Pages/Kids[3 0 R]/Count 1>>`, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Contents 4 0 R>>`];
+let pdf = [enc.encode('%PDF-1.7\n')], off = 9, offs = [];
+objs.forEach((o, i) => { offs.push(off); const b = enc.encode(`${i+1} 0 obj\n${o}\nendobj\n`); pdf.push(b); off += b.length; });
+offs.push(off); const h = enc.encode(`4 0 obj\n<</Filter/FlateDecode/Length ${z.length}>>\nstream\n`); pdf.push(h, z, enc.encode('\nendstream\nendobj\n')); off += h.length + z.length + 18;
+let x = `xref\n0 5\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10,'0') + ' 00000 n \n').join('') + `trailer\n<</Size 5/Root 1 0 R>>\nstartxref\n${off}\n%%EOF\n`;
+pdf.push(enc.encode(x));
+fs.writeFileSync('/tmp/vec.pdf', Buffer.concat(pdf.map(b => Buffer.from(b))));

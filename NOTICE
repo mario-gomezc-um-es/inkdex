@@ -1,0 +1,15 @@
+Inkdex
+Copyright 2026 The Inkdex contributors
+
+This product includes software derived from supernotelib / supernote-tool
+(https://github.com/jya-dev/supernote-tool), Copyright (c) 2020 jya,
+licensed under the Apache License, Version 2.0. The .note file parser and
+the RATTA_RLE decoder in src/core.js and src/rle.c are ports of that code.
+
+This product bundles the Schibsted Grotesk typeface (Fontsource package),
+licensed under the SIL Open Font License 1.1 (see src/fonts/OFL.txt).
+
+This product bundles CMU Serif (Computer Modern Unicode, Fontsource package
+@fontsource/cmu-serif), licensed under the SIL Open Font License 1.1
+(see src/fonts/CMU-OFL.txt). It is subset to the WinAnsi character set and
+embedded in generated PDFs.
