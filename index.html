@@ -261,7 +261,7 @@ html:not(.is-adv) .adv{display:none!important}
       <div class="covers" role="group">
         <button type="button" data-cover="none"><span class="cv cv-none" aria-hidden="true"></span><span data-i18n="coverNone">Sin portada</span></button>
         <button type="button" data-cover="minimal"><span class="cv cv-minimal" aria-hidden="true"><i></i><b>Aa</b><em></em></span><span data-i18n="coverMinimal">Minimal</span></button>
-        <button type="button" data-cover="latex"><span class="cv cv-latex" aria-hidden="true"><b>Título</b><em></em></span><span data-i18n="coverLatex">LaTeX</span></button>
+        <button type="button" data-cover="latex"><span class="cv cv-latex" aria-hidden="true"><b data-i18n="coverIcon">Título</b><em></em></span><span data-i18n="coverLatex">LaTeX</span></button>
         <button type="button" data-cover="block"><span class="cv cv-block" aria-hidden="true"><b>Aa</b></span><span data-i18n="coverBlock">Bloque</span></button>
       </div>
       <label class="check-row"><input type="checkbox" id="cover-date"><span data-i18n="coverDate">Poner la fecha de hoy</span></label>
@@ -1588,7 +1588,7 @@ const I18N = {
     font: 'Fuente', fontSans: 'Sans', fontSerif: 'Serif', fontMono: 'Mono', fontLatex: 'LaTeX',
     stroke: 'Trazo', strokeImage: 'Imagen', strokeVector: 'Vectorial',
     strokeHint: 'Vectorial convierte tu escritura en curvas: se ve nítida a cualquier zoom, pero tarda más, el PDF pesa algo más y los trazos muy finos pueden verse algo más gruesos. Es experimental.',
-    cover: 'Portada', coverNone: 'Sin portada', coverMinimal: 'Minimal', coverLatex: 'LaTeX', coverBlock: 'Bloque',
+    cover: 'Portada', coverNone: 'Sin portada', coverMinimal: 'Minimal', coverIcon: 'Título', coverLatex: 'LaTeX', coverBlock: 'Bloque',
     coverHint: 'Usa el título y el subtítulo de cada archivo. Con portada, el índice se titula «Índice».',
     coverDate: 'Poner la fecha de hoy',
     numbering: 'Números de página', numNone: 'Sin números', numBottomCenter: 'Abajo, centro', numBottomCorner: 'Abajo, esquina', numTopCorner: 'Arriba, esquina',
@@ -1687,7 +1687,7 @@ const I18N = {
     font: 'Font', fontSans: 'Sans', fontSerif: 'Serif', fontMono: 'Mono', fontLatex: 'LaTeX',
     stroke: 'Strokes', strokeImage: 'Image', strokeVector: 'Vector',
     strokeHint: 'Vector turns your handwriting into curves: sharp at any zoom, but slower, a somewhat larger PDF, and very thin strokes may look a little bolder. It is experimental.',
-    cover: 'Cover', coverNone: 'No cover', coverMinimal: 'Minimal', coverLatex: 'LaTeX', coverBlock: 'Block',
+    cover: 'Cover', coverNone: 'No cover', coverMinimal: 'Minimal', coverIcon: 'Title', coverLatex: 'LaTeX', coverBlock: 'Block',
     coverHint: 'Uses each file’s title and subtitle. With a cover, the index is titled “Index”.',
     coverDate: 'Add today’s date',
     numbering: 'Page numbers', numNone: 'No numbers', numBottomCenter: 'Bottom, center', numBottomCorner: 'Bottom, corner', numTopCorner: 'Top, corner',
