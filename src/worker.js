@@ -52,18 +52,20 @@ async function handlePage(m) {
     const opts = { keepTemplate: job.keep, decodePng: png };
     if (codec) { opts.dst = codec.dst; opts.decode = codec.decode; }
     const r = await renderPage(job.reader, job.note, page, opts);
+    // recortes para colorear los recuadros de título (antes de que el búfer se reutilice)
+    const overlays = !m.thumb && job.hl.length ? await titleOverlays(job.note, m.index, r.pixels, r.width, r.height, job.hl) : [];
     if (m.thumb) {
       const t = downscale(r.pixels, r.width, r.height, m.thumb);
       postMessage({ type: 'thumb', jobId: m.jobId, index: m.index, width: t.width, height: t.height, pixels: t.pixels }, [t.pixels.buffer]);
       return;
     }
     if (job.vector && codec) {
-      const data = await codec.vectorizeCurrent(r.width, r.height);
-      postMessage({ type: 'page', jobId: m.jobId, index: m.index, width: r.width, height: r.height, vector: data }, [data.buffer]);
+      const data = await codec.vectorizeCurrent(r.width, r.height, 1, job.ink);
+      postMessage({ type: 'page', jobId: m.jobId, index: m.index, width: r.width, height: r.height, vector: data, overlays }, [data.buffer, ...overlays.map((o) => o.data.buffer)]);
       return;
     }
     const data = codec ? await codec.encodeCurrent() : await deflate(packbitsJs(r.pixels));
-    postMessage({ type: 'page', jobId: m.jobId, index: m.index, width: r.width, height: r.height, data }, [data.buffer]);
+    postMessage({ type: 'page', jobId: m.jobId, index: m.index, width: r.width, height: r.height, data, overlays }, [data.buffer, ...overlays.map((o) => o.data.buffer)]);
   } catch (err) {
     postMessage({ type: 'error', jobId: m.jobId, index: m.index, message: String((err && err.message) || err) });
   }
@@ -77,7 +79,7 @@ onmessage = (e) => {
       postMessage({ type: 'ready', wasm: !!codec });
     });
   } else if (m.type === 'job') {
-    jobs.set(m.jobId, { reader: blobReader(m.file), note: m.note, keep: m.keep, vector: !!m.vector });
+    jobs.set(m.jobId, { reader: blobReader(m.file), note: m.note, keep: m.keep, vector: !!m.vector, hl: m.hl || [], ink: m.ink || null });
   } else if (m.type === 'end') {
     jobs.delete(m.jobId);
   } else if (m.type === 'page') {

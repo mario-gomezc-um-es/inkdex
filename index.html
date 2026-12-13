@@ -224,6 +224,21 @@ html:not(.is-adv) .adv{display:none!important}
 .check-row{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14.5px;color:#000;min-height:36px;cursor:pointer}
 .check-row input{width:18px;height:18px;accent-color:#000;margin:0}
 .numfrom{margin-top:8px}
+.colors{margin-top:24px;border-top:1.5px solid #c9c9c9;padding-top:6px}
+.colors summary{cursor:pointer;font-weight:700;font-size:16px;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
+.colors summary::-webkit-details-marker{display:none}
+.colors summary::before{content:"";flex:none;width:0;height:0;border-style:solid;border-width:6px 0 6px 9px;border-color:transparent transparent transparent currentColor;transition:transform .15s}
+.colors[open] summary::before{transform:rotate(90deg)}
+.colors .badge{font-weight:400;font-size:14px;color:#5c5c5c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.colors .ctl-grid{grid-template-columns:minmax(0,1fr);gap:6px;margin-top:4px}
+.colors .ctl-l{margin-top:8px}
+.seg.sw{flex-wrap:nowrap}
+.seg.sw button{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 5px;font-size:13.5px;white-space:nowrap}
+.seg.sw button span:last-child{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){.seg.sw button{padding:0 3px;font-size:13px}.seg.sw .trio,.seg.sw .dot{display:none}.seg.sw button span:last-child{padding-bottom:2px;box-shadow:inset 0 -3px 0 var(--c)}}
+.dot{width:13px;height:13px;border-radius:50%;border:1.5px solid currentColor;flex:none}
+.trio{display:inline-flex;gap:2px;flex:none}
+.trio i{width:6px;height:14px;border-radius:2px;outline:1px solid #8a8a8a}
 @media (max-width:420px){.covers{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <aside class="sheet-wrap" aria-labelledby="settings-title">
@@ -254,6 +269,19 @@ html:not(.is-adv) .adv{display:none!important}
       <button type="button" data-stars="index" data-i18n="starsIndex">Panel e índice</button>
       <button type="button" data-stars="none" data-i18n="starsNone">No incluir</button>
     </div>
+
+    <details class="colors" id="colors">
+      <summary><span data-i18n="colors">Colores</span><span class="badge" id="colors-badge"></span></summary>
+      <p class="hint" data-i18n="colorsHint">Colorea el PDF.</p>
+      <div class="ctl-grid">
+        <span class="ctl-l" data-i18n="hlColors">Recuadros de título</span>
+        <div class="seg small sw" role="group"><button type="button" data-hl="gray" style="--c:#9d9d9d"><span class="trio" aria-hidden="true"><i style="background:#9d9d9d"></i><i style="background:#c9c9c9"></i><i style="background:#000000"></i></span><span data-i18n="hlGray">gray</span></button><button type="button" data-hl="ocean" style="--c:#4f86f7"><span class="trio" aria-hidden="true"><i style="background:#4f86f7"></i><i style="background:#bcd4ff"></i><i style="background:#1d3b8f"></i></span><span data-i18n="hlOcean">ocean</span></button><button type="button" data-hl="forest" style="--c:#3fae6a"><span class="trio" aria-hidden="true"><i style="background:#3fae6a"></i><i style="background:#c3ecd0"></i><i style="background:#1d6b3e"></i></span><span data-i18n="hlForest">forest</span></button><button type="button" data-hl="coral" style="--c:#f07a5a"><span class="trio" aria-hidden="true"><i style="background:#f07a5a"></i><i style="background:#ffd6c7"></i><i style="background:#a63d2a"></i></span><span data-i18n="hlCoral">coral</span></button><button type="button" data-hl="violet" style="--c:#9b6be8"><span class="trio" aria-hidden="true"><i style="background:#9b6be8"></i><i style="background:#e0d0ff"></i><i style="background:#5a33a0"></i></span><span data-i18n="hlViolet">violet</span></button></div>
+        <span class="ctl-l" data-i18n="darkInk">Tinta gris oscura</span>
+        <div class="seg small sw" role="group"><button type="button" data-dink="gray" style="--c:#9d9d9d"><span class="dot" style="background:#9d9d9d" aria-hidden="true"></span><span data-i18n="inkGray">gray</span></button><button type="button" data-dink="blue" style="--c:#2f6fe4"><span class="dot" style="background:#2f6fe4" aria-hidden="true"></span><span data-i18n="inkBlue">blue</span></button><button type="button" data-dink="red" style="--c:#d93b3b"><span class="dot" style="background:#d93b3b" aria-hidden="true"></span><span data-i18n="inkRed">red</span></button><button type="button" data-dink="green" style="--c:#2a9d5c"><span class="dot" style="background:#2a9d5c" aria-hidden="true"></span><span data-i18n="inkGreen">green</span></button><button type="button" data-dink="violet" style="--c:#7c4dd6"><span class="dot" style="background:#7c4dd6" aria-hidden="true"></span><span data-i18n="inkViolet">violet</span></button></div>
+        <span class="ctl-l" data-i18n="lightInk">Tinta gris clara</span>
+        <div class="seg small sw" role="group"><button type="button" data-link="gray" style="--c:#c9c9c9"><span class="dot" style="background:#c9c9c9" aria-hidden="true"></span><span data-i18n="inkGray">gray</span></button><button type="button" data-link="sky" style="--c:#7fb6ff"><span class="dot" style="background:#7fb6ff" aria-hidden="true"></span><span data-i18n="inkSky">sky</span></button><button type="button" data-link="mint" style="--c:#6fd3a0"><span class="dot" style="background:#6fd3a0" aria-hidden="true"></span><span data-i18n="inkMint">mint</span></button><button type="button" data-link="pink" style="--c:#ff9a9a"><span class="dot" style="background:#ff9a9a" aria-hidden="true"></span><span data-i18n="inkPink">pink</span></button><button type="button" data-link="amber" style="--c:#ffc04d"><span class="dot" style="background:#ffc04d" aria-hidden="true"></span><span data-i18n="inkAmber">amber</span></button></div>
+      </div>
+    </details>
 
     <div class="adv">
       <h3 data-i18n="cover">Portada</h3>
@@ -925,7 +953,8 @@ async function createCodec(wasmBytes) {
      * Vectoriza la página actual: devuelve el flujo de contenido PDF (comprimido)
      * con los trazos como rellenos de curvas, en coordenadas de píxel (y hacia abajo).
      */
-    async vectorizeCurrent(W, H, eps = 1) {
+    /** ink: { light: [r,g,b] | null, dark: [r,g,b] | null } (0..1) recolors the gray tones. */
+    async vectorizeCurrent(W, H, eps = 1, ink = null) {
       const CLS = SRC + 2 * total + 4096;
       const MASK = CLS + total;
       const VIS = MASK + total;
@@ -945,7 +974,9 @@ async function createCodec(wasmBytes) {
         }
         if (!n) continue;
         const pts = new Int32Array(memory.buffer, TOUT, n);
-        parts.push(`${(gray / 255).toFixed(3)} g\n`, contoursToPath(pts, eps), "f\n");
+        const col = ink && (level === 1 ? ink.light : level === 2 ? ink.dark : null);
+        const fill = col ? `${col.map((v) => +v.toFixed(3)).join(' ')} rg\n` : `${(gray / 255).toFixed(3)} g\n`;
+        parts.push(fill, contoursToPath(pts, eps), "f\n");
       }
       return deflate(new TextEncoder().encode(parts.join('')));
     },
@@ -1041,12 +1072,37 @@ function packbitsJs(input) {
   return out.subarray(0, o);
 }
 
+/**
+ * Recortes de la página bajo los recuadros de título que se van a colorear
+ * (gris/blanco, gris/negro, negro/blanco). En el PDF se dibujan encima con
+ * una paleta propia, así el recuadro cambia de color y el resto no.
+ * Devuelve [{x, y, w, h, style, data}] (data: PackBits + deflate).
+ */
+async function titleOverlays(note, pageIndex, pixels, width, height, styles) {
+  if (!styles || !styles.length || !note.titles) return [];
+  const out = [];
+  for (const t of note.titles) {
+    if (t.page !== pageIndex || !styles.includes(t.style) || !t.rect) continue;
+    const [rx, ry, rw, rh] = t.rect;
+    const x0 = Math.max(0, rx), y0 = Math.max(0, ry);
+    const x1 = Math.min(width, rx + rw), y1 = Math.min(height, ry + rh);
+    const w = x1 - x0, h = y1 - y0;
+    if (w < 2 || h < 2) continue;
+    const crop = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) crop.set(pixels.subarray((y0 + y) * width + x0, (y0 + y) * width + x1), y * w);
+    out.push({ x: x0, y: y0, w, h, style: t.style, data: await deflate(packbitsJs(crop)) });
+  }
+  return out;
+}
+
+
 /*
  * pdf.js — generador de PDF mínimo y rápido, sin dependencias.
  * Escribe: páginas con imagen en gris, páginas de índice (imágenes de los
  * títulos, números de página, líneas punteadas, enlaces), enlaces internos
  * y marcadores (outline) jerárquicos.
  */
+
 
 const enc = new TextEncoder();
 
@@ -1143,12 +1199,29 @@ class PdfWriter {
   }
 }
 
-function imageDict(img, maskWhite = false) {
+function imageDict(img, maskWhite = false, colorSpace = '/DeviceGray') {
   const filter = img.filter === 'rlflate' ? '[/FlateDecode/RunLengthDecode]' : '/FlateDecode';
   // /Mask [255 255]: los píxeles 255 (papel vacío) se vuelven transparentes y dejan ver la plantilla
   return `<</Type/XObject/Subtype/Image/Width ${img.width}/Height ${img.height}` +
-    `/ColorSpace/DeviceGray/BitsPerComponent 8/Filter${filter}${maskWhite ? '/Mask[255 255]' : ''}>>`;
+    `/ColorSpace${colorSpace.startsWith('/') ? '' : ' '}${colorSpace}/BitsPerComponent 8/Filter${filter}${maskWhite ? '/Mask[255 255]' : ''}>>`;
 }
+
+/**
+ * Paleta de 256 grises con algunos grises exactos de Supernote cambiados por
+ * colores: las páginas siguen ocupando un byte por píxel y colorear no cuesta nada.
+ * swaps: [[gris, 'rrggbb'], …]. Devuelve la referencia al espacio de color.
+ */
+function indexedColorSpace(w, swaps) {
+  const pal = new Uint8Array(768);
+  for (let v = 0; v < 256; v++) pal[v * 3] = pal[v * 3 + 1] = pal[v * 3 + 2] = v;
+  for (const [v, hex] of swaps) {
+    if (!hex) continue;
+    for (let k = 0; k < 3; k++) pal[v * 3 + k] = parseInt(hex.slice(k * 2, k * 2 + 2), 16);
+  }
+  const palId = w.add('<<>>', pal);
+  return `${w.add(`[/Indexed/DeviceRGB 255 ${palId} 0 R]`)} 0 R`;
+}
+const HL_BACKGROUND = { [TITLE_STYLES.GRAY_WHITE]: 0x9d, [TITLE_STYLES.GRAY_BLACK]: 0xc9, [TITLE_STYLES.BLACK_WHITE]: 0x00 };
 
 /* ------------------------------ maquetación -------------------------------- */
 
@@ -1320,7 +1393,9 @@ function coverContent(style, info, W, H, pf) {
  *   headings: [{page (índice de salida), level 1..4, label|null, image|null}],
  *   stars: [índice de salida], starsMode: 'bookmarks'|'index'|'none',
  *   keywords: [{page, text}], links: [{page, rect, kind, target, uri}],
- *   template: null | imagen gris, labels: {...}
+ *   template: null | imagen gris, labels: {...},
+ *   colors: null | { ink: {dark, light} | null, hl: {código de estilo: 'rrggbb'} }
+ *     (las páginas pueden traer overlays: [{x, y, w, h, style, data}])
  * }
  */
 function buildPdf(doc) {
@@ -1336,6 +1411,14 @@ function buildPdf(doc) {
   const hd = Object.assign({ font: 'helvetica', titleSize: L.HEADER_SIZE, subtitleSize: 48, align: 'center' }, doc.header || {});
   const fam = FONT_FAMILIES[hd.font] || FONT_FAMILIES.helvetica;
   const hasCover = !!(doc.cover && doc.cover.style);
+
+  // Colores: tintas grises por paleta; recuadros de título con un recorte encima
+  const colors = doc.colors || {};
+  const pageCs = colors.ink ? indexedColorSpace(w, [[0x9d, colors.ink.dark], [0xc9, colors.ink.light]]) : '/DeviceGray';
+  const hlCs = {};
+  for (const [style, hex] of Object.entries(colors.hl || {})) {
+    if (hex && style in HL_BACKGROUND) hlCs[style] = indexedColorSpace(w, [[HL_BACKGROUND[style], hex]]);
+  }
 
   // Cabecera del índice: con portada, el índice se titula «Índice»
   const headTitle = hasCover ? lab.index : (doc.title || '');
@@ -1401,7 +1484,7 @@ function buildPdf(doc) {
       if (r.kind === 'heading') {
         const x = x0 + (r.level - 1) * L.INDENT_STEP * s;
         if (r.image) {
-          const id = w.add(imageDict(r.image), r.image.data);
+          const id = w.add(imageDict(r.image, false, pageCs), r.image.data);
           const name = `I${xobjs.length}`;
           xobjs.push(`/${name} ${id} 0 R`);
           const dw = r.image.width * r.scale, dh = r.image.height * r.scale;
@@ -1448,10 +1531,16 @@ function buildPdf(doc) {
       contents.push(w.add('<</Filter/FlateDecode>>', pg.vector));
       pre = 'Q\n';
     } else {
-      const imgId = w.add(imageDict(pg.image, !!tplId), pg.image.data);
+      const imgId = w.add(imageDict(pg.image, !!tplId, pageCs), pg.image.data);
       xo.push(`/Im0 ${imgId} 0 R`);
       pre += `q ${pg.width} 0 0 ${pg.height} 0 0 cm /Im0 Do Q\n`;
     }
+    (pg.overlays || []).forEach((o, k) => {
+      if (!hlCs[o.style]) return;
+      const id = w.add(imageDict({ width: o.w, height: o.h, filter: 'rlflate' }, false, hlCs[o.style]), o.data);
+      xo.push(`/H${k} ${id} 0 R`);
+      pre += `q ${o.w} 0 0 ${o.h} ${o.x} ${num(pg.height - o.y - o.h)} cm /H${k} Do Q\n`;
+    });
     if (doc.numbering && doc.numbering.position) {
       const sp = pg.width / 1920;
       const nb = toWinAnsi(pg.label || String(i + 1));
@@ -1554,7 +1643,7 @@ function buildPdf(doc) {
 
 </script>
 <script>
-const WORKER_SRC = "/*\n * worker.js — se ejecuta en varios hilos a la vez. Cada mensaje \"page\" dibuja\n * una página sin/con plantilla y la devuelve comprimida, lista para el PDF.\n * Depende de las funciones de core.js y codec.js (se concatenan delante).\n */\nlet codec = null;\nconst jobs = new Map();\nlet queue = Promise.resolve(); // una página a la vez por hilo: el búfer wasm es compartido\n\nasync function decodePng(bytes, w, h) {\n  if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') return null;\n  const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));\n  const canvas = new OffscreenCanvas(w, h);\n  const ctx = canvas.getContext('2d');\n  ctx.fillStyle = '#fff';\n  ctx.fillRect(0, 0, w, h);\n  ctx.drawImage(bmp, 0, 0, w, h);\n  const rgba = ctx.getImageData(0, 0, w, h).data;\n  const gray = new Uint8Array(w * h);\n  for (let i = 0, p = 0; p < gray.length; i += 4, p++) {\n    gray[p] = (rgba[i] * 299 + rgba[i + 1] * 587 + rgba[i + 2] * 114) / 1000;\n  }\n  return gray;\n}\n\n/** Reduce una imagen gris (media por áreas) a tw de ancho. */\nfunction downscale(px, w, h, tw) {\n  const th = Math.round((h * tw) / w);\n  const out = new Uint8Array(tw * th);\n  const fx = w / tw, fy = h / th;\n  for (let y = 0; y < th; y++) {\n    const y0 = Math.floor(y * fy), y1 = Math.max(y0 + 1, Math.floor((y + 1) * fy));\n    for (let x = 0; x < tw; x++) {\n      const x0 = Math.floor(x * fx), x1 = Math.max(x0 + 1, Math.floor((x + 1) * fx));\n      let sum = 0, n = 0;\n      for (let yy = y0; yy < y1; yy += 2) { // una fila de cada dos: de sobra para una miniatura\n        const row = yy * w;\n        for (let xx = x0; xx < x1; xx++) { sum += px[row + xx]; n++; }\n      }\n      out[y * tw + x] = n ? sum / n : 255;\n    }\n  }\n  return { width: tw, height: th, pixels: out };\n}\n\nasync function handlePage(m) {\n  const job = jobs.get(m.jobId);\n  if (!job) return;\n  try {\n    const page = job.note.pages[m.index];\n    const png = async (b, w, h) => (await decodePng(b, w, h)) || new Uint8Array(w * h).fill(255);\n    const opts = { keepTemplate: job.keep, decodePng: png };\n    if (codec) { opts.dst = codec.dst; opts.decode = codec.decode; }\n    const r = await renderPage(job.reader, job.note, page, opts);\n    if (m.thumb) {\n      const t = downscale(r.pixels, r.width, r.height, m.thumb);\n      postMessage({ type: 'thumb', jobId: m.jobId, index: m.index, width: t.width, height: t.height, pixels: t.pixels }, [t.pixels.buffer]);\n      return;\n    }\n    if (job.vector && codec) {\n      const data = await codec.vectorizeCurrent(r.width, r.height);\n      postMessage({ type: 'page', jobId: m.jobId, index: m.index, width: r.width, height: r.height, vector: data }, [data.buffer]);\n      return;\n    }\n    const data = codec ? await codec.encodeCurrent() : await deflate(packbitsJs(r.pixels));\n    postMessage({ type: 'page', jobId: m.jobId, index: m.index, width: r.width, height: r.height, data }, [data.buffer]);\n  } catch (err) {\n    postMessage({ type: 'error', jobId: m.jobId, index: m.index, message: String((err && err.message) || err) });\n  }\n}\n\nonmessage = (e) => {\n  const m = e.data;\n  if (m.type === 'init') {\n    queue = queue.then(async () => {\n      try { codec = m.wasm ? await createCodec(m.wasm) : null; } catch { codec = null; }\n      postMessage({ type: 'ready', wasm: !!codec });\n    });\n  } else if (m.type === 'job') {\n    jobs.set(m.jobId, { reader: blobReader(m.file), note: m.note, keep: m.keep, vector: !!m.vector });\n  } else if (m.type === 'end') {\n    jobs.delete(m.jobId);\n  } else if (m.type === 'page') {\n    queue = queue.then(() => handlePage(m));\n  }\n};\n";
+const WORKER_SRC = "/*\n * worker.js — se ejecuta en varios hilos a la vez. Cada mensaje \"page\" dibuja\n * una página sin/con plantilla y la devuelve comprimida, lista para el PDF.\n * Depende de las funciones de core.js y codec.js (se concatenan delante).\n */\nlet codec = null;\nconst jobs = new Map();\nlet queue = Promise.resolve(); // una página a la vez por hilo: el búfer wasm es compartido\n\nasync function decodePng(bytes, w, h) {\n  if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') return null;\n  const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));\n  const canvas = new OffscreenCanvas(w, h);\n  const ctx = canvas.getContext('2d');\n  ctx.fillStyle = '#fff';\n  ctx.fillRect(0, 0, w, h);\n  ctx.drawImage(bmp, 0, 0, w, h);\n  const rgba = ctx.getImageData(0, 0, w, h).data;\n  const gray = new Uint8Array(w * h);\n  for (let i = 0, p = 0; p < gray.length; i += 4, p++) {\n    gray[p] = (rgba[i] * 299 + rgba[i + 1] * 587 + rgba[i + 2] * 114) / 1000;\n  }\n  return gray;\n}\n\n/** Reduce una imagen gris (media por áreas) a tw de ancho. */\nfunction downscale(px, w, h, tw) {\n  const th = Math.round((h * tw) / w);\n  const out = new Uint8Array(tw * th);\n  const fx = w / tw, fy = h / th;\n  for (let y = 0; y < th; y++) {\n    const y0 = Math.floor(y * fy), y1 = Math.max(y0 + 1, Math.floor((y + 1) * fy));\n    for (let x = 0; x < tw; x++) {\n      const x0 = Math.floor(x * fx), x1 = Math.max(x0 + 1, Math.floor((x + 1) * fx));\n      let sum = 0, n = 0;\n      for (let yy = y0; yy < y1; yy += 2) { // una fila de cada dos: de sobra para una miniatura\n        const row = yy * w;\n        for (let xx = x0; xx < x1; xx++) { sum += px[row + xx]; n++; }\n      }\n      out[y * tw + x] = n ? sum / n : 255;\n    }\n  }\n  return { width: tw, height: th, pixels: out };\n}\n\nasync function handlePage(m) {\n  const job = jobs.get(m.jobId);\n  if (!job) return;\n  try {\n    const page = job.note.pages[m.index];\n    const png = async (b, w, h) => (await decodePng(b, w, h)) || new Uint8Array(w * h).fill(255);\n    const opts = { keepTemplate: job.keep, decodePng: png };\n    if (codec) { opts.dst = codec.dst; opts.decode = codec.decode; }\n    const r = await renderPage(job.reader, job.note, page, opts);\n    // recortes para colorear los recuadros de título (antes de que el búfer se reutilice)\n    const overlays = !m.thumb && job.hl.length ? await titleOverlays(job.note, m.index, r.pixels, r.width, r.height, job.hl) : [];\n    if (m.thumb) {\n      const t = downscale(r.pixels, r.width, r.height, m.thumb);\n      postMessage({ type: 'thumb', jobId: m.jobId, index: m.index, width: t.width, height: t.height, pixels: t.pixels }, [t.pixels.buffer]);\n      return;\n    }\n    if (job.vector && codec) {\n      const data = await codec.vectorizeCurrent(r.width, r.height, 1, job.ink);\n      postMessage({ type: 'page', jobId: m.jobId, index: m.index, width: r.width, height: r.height, vector: data, overlays }, [data.buffer, ...overlays.map((o) => o.data.buffer)]);\n      return;\n    }\n    const data = codec ? await codec.encodeCurrent() : await deflate(packbitsJs(r.pixels));\n    postMessage({ type: 'page', jobId: m.jobId, index: m.index, width: r.width, height: r.height, data, overlays }, [data.buffer, ...overlays.map((o) => o.data.buffer)]);\n  } catch (err) {\n    postMessage({ type: 'error', jobId: m.jobId, index: m.index, message: String((err && err.message) || err) });\n  }\n}\n\nonmessage = (e) => {\n  const m = e.data;\n  if (m.type === 'init') {\n    queue = queue.then(async () => {\n      try { codec = m.wasm ? await createCodec(m.wasm) : null; } catch { codec = null; }\n      postMessage({ type: 'ready', wasm: !!codec });\n    });\n  } else if (m.type === 'job') {\n    jobs.set(m.jobId, { reader: blobReader(m.file), note: m.note, keep: m.keep, vector: !!m.vector, hl: m.hl || [], ink: m.ink || null });\n  } else if (m.type === 'end') {\n    jobs.delete(m.jobId);\n  } else if (m.type === 'page') {\n    queue = queue.then(() => handlePage(m));\n  }\n};\n";
 const WASM_B64 = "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";
 /* i18n.js — textos de la interfaz en español e inglés (se inserta dentro de app.js). */
 const I18N = {
@@ -1583,6 +1672,10 @@ const I18N = {
     levelUp: 'Mover a la izquierda', levelDown: 'Mover a la derecha', include: 'Incluir', level: 'Nivel',
     stars: 'Páginas con estrella',
     starsBookmarks: 'Panel lateral', starsIndex: 'Panel e índice', starsNone: 'No incluir',
+    colors: 'Colores', colorsHint: 'Colorea el PDF: los recuadros grises de los títulos y las tintas grises. El negro no cambia y no se nota en la velocidad.',
+    hlColors: 'Recuadros de título', darkInk: 'Tinta gris oscura', lightInk: 'Tinta gris clara',
+    hlGray: 'Gris', hlOcean: 'Océano', hlForest: 'Bosque', hlCoral: 'Coral', hlViolet: 'Violeta',
+    inkGray: 'Gris', inkBlue: 'Azul', inkRed: 'Rojo', inkGreen: 'Verde', inkViolet: 'Violeta', inkSky: 'Cielo', inkMint: 'Menta', inkPink: 'Rosa', inkAmber: 'Ámbar',
     header: 'Cabecera del índice',
     headerHint: 'El título sale arriba de la primera página del índice. El subtítulo se escribe en cada archivo.',
     font: 'Fuente', fontSans: 'Sans', fontSerif: 'Serif', fontMono: 'Mono', fontLatex: 'LaTeX',
@@ -1682,6 +1775,10 @@ const I18N = {
     levelUp: 'Move left', levelDown: 'Move right', include: 'Include', level: 'Level',
     stars: 'Starred pages',
     starsBookmarks: 'Sidebar', starsIndex: 'Sidebar and index', starsNone: 'Leave out',
+    colors: 'Colors', colorsHint: 'Color the PDF: the gray heading boxes and the gray inks. Black stays black, and it costs nothing in speed.',
+    hlColors: 'Heading boxes', darkInk: 'Dark gray ink', lightInk: 'Light gray ink',
+    hlGray: 'Gray', hlOcean: 'Ocean', hlForest: 'Forest', hlCoral: 'Coral', hlViolet: 'Violet',
+    inkGray: 'Gray', inkBlue: 'Blue', inkRed: 'Red', inkGreen: 'Green', inkViolet: 'Violet', inkSky: 'Sky', inkMint: 'Mint', inkPink: 'Pink', inkAmber: 'Amber',
     header: 'Index header',
     headerHint: 'The title goes at the top of the first index page. The subtitle is set on each file.',
     font: 'Font', fontSans: 'Sans', fontSerif: 'Serif', fontMono: 'Mono', fontLatex: 'LaTeX',
@@ -1805,6 +1902,9 @@ const PERF = {
     numbering: 'none',       // none | bottom-center | bottom-corner | top-corner
     numberFrom: 'note',      // note (como en el cuaderno) | one (desde 1)
     stroke: 'image',         // image | vector
+    highlights: 'gray',      // gray | ocean | forest | coral | violet
+    darkInk: 'gray',         // gray | blue | red | green | violet
+    lightInk: 'gray',        // gray | sky | mint | pink | amber
     levels: { STRIPES: 1, GRAY_WHITE: 2, GRAY_BLACK: 3, BLACK_WHITE: 4 },
     include: { STRIPES: true, GRAY_WHITE: true, GRAY_BLACK: true, BLACK_WHITE: true },
   }, saved);
@@ -1813,6 +1913,31 @@ const PERF = {
   settings.v = 2;
   delete settings.keepTemplate;
   const saveSettings = () => store.set('settings', settings);
+
+  // Colores del PDF. «gray» = sin tocar. Recuadros: [gris/blanco, gris/negro, negro/blanco]
+  const HL_PRESETS = {
+    gray: null,
+    ocean: ['4f86f7', 'bcd4ff', '1d3b8f'],
+    forest: ['3fae6a', 'c3ecd0', '1d6b3e'],
+    coral: ['f07a5a', 'ffd6c7', 'a63d2a'],
+    violet: ['9b6be8', 'e0d0ff', '5a33a0'],
+  };
+  const DARK_INKS = { gray: null, blue: '2f6fe4', red: 'd93b3b', green: '2a9d5c', violet: '7c4dd6' };
+  const LIGHT_INKS = { gray: null, sky: '7fb6ff', mint: '6fd3a0', pink: 'ff9a9a', amber: 'ffc04d' };
+  const rgb01 = (hex) => (hex ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) : null);
+  /** Lo que necesitan los workers y el PDF para colorear, o null si todo va en gris. */
+  function colorPlan() {
+    const p = HL_PRESETS[settings.highlights] || null;
+    const dark = DARK_INKS[settings.darkInk] || null, light = LIGHT_INKS[settings.lightInk] || null;
+    if (!p && !dark && !light) return null;
+    const hl = p ? { [TITLE_STYLES.GRAY_WHITE]: p[0], [TITLE_STYLES.GRAY_BLACK]: p[1], [TITLE_STYLES.BLACK_WHITE]: p[2] } : {};
+    return {
+      hl,
+      hlStyles: Object.keys(hl),
+      ink: dark || light ? { dark, light } : null,
+      inkRgb: dark || light ? { dark: rgb01(dark), light: rgb01(light) } : null,
+    };
+  }
 
   // Ajustes que de verdad se aplican: lo avanzado solo cuenta con el modo avanzado activo
   const eff = {
@@ -1877,7 +2002,7 @@ const PERF = {
       for (const w of this.workers) {
         if (w.busy || job.next >= job.list.length || job.failed || job.cancelled) continue;
         if (!job.sent.has(w)) {
-          w.postMessage({ type: 'job', jobId: job.id, file: job.file, note: job.note, keep: job.keep, vector: job.vector });
+          w.postMessage({ type: 'job', jobId: job.id, file: job.file, note: job.note, keep: job.keep, vector: job.vector, hl: job.hl, ink: job.ink });
           job.sent.add(w);
         }
         w.busy = true;
@@ -1886,7 +2011,7 @@ const PERF = {
     },
     /**
      * Procesa las páginas `list` del cuaderno. onItem(mensaje) por cada una.
-     * opts: { keep, vector, thumb (ancho de miniatura) }
+     * opts: { keep, vector, thumb (ancho de miniatura), hl (estilos a colorear), ink (colores para vectorial) }
      */
     async run(file, note, list, opts, onItem) {
       await this.init();
@@ -1895,12 +2020,14 @@ const PERF = {
         const reader = blobReader(file);
         for (const index of list) {
           const r = await renderPage(reader, note, note.pages[index], { keepTemplate: !!opts.keep });
-          onItem({ type: 'page', index, width: r.width, height: r.height, data: await deflate(packbitsJs(r.pixels)), pixels: r.pixels });
+          const overlays = await titleOverlays(note, index, r.pixels, r.width, r.height, opts.hl || []);
+          onItem({ type: 'page', index, width: r.width, height: r.height, data: await deflate(packbitsJs(r.pixels)), pixels: r.pixels, overlays });
         }
         return;
       }
       return new Promise((resolve, reject) => {
         const job = { id: Math.random().toString(36).slice(2), file, note, list, keep: !!opts.keep, vector: !!opts.vector,
+          hl: opts.hl || [], ink: opts.ink || null,
           thumb: opts.thumb || 0, next: 0, done: 0, sent: new Set(), failed: false, cancelled: false };
         const finish = () => {
           this.jobs.delete(job.id);
@@ -1995,12 +2122,15 @@ const PERF = {
       const fromOne = adv && settings.numberFrom === 'one';
       const pages = new Array(list.length);
       let done = 0;
-      await pool.run(entry.file, note, list, { keep: tplMode === 'keep', vector }, (m) => {
+      const colors = colorPlan();
+      const runOpts = { keep: tplMode === 'keep', vector, hl: colors ? colors.hlStyles : [], ink: colors ? colors.inkRgb : null };
+      await pool.run(entry.file, note, list, runOpts, (m) => {
         const i = outOf.get(m.index);
         const label = String(fromOne ? i + 1 : m.index + 1);
+        const overlays = m.overlays || [];
         pages[i] = m.vector
-          ? { width: m.width, height: m.height, label, vector: m.vector }
-          : { width: m.width, height: m.height, label, image: { width: m.width, height: m.height, data: m.data, filter: 'rlflate' } };
+          ? { width: m.width, height: m.height, label, vector: m.vector, overlays }
+          : { width: m.width, height: m.height, label, image: { width: m.width, height: m.height, data: m.data, filter: 'rlflate' }, overlays };
         entry.progress = [++done, list.length];
         updateProgress(entry);
       });
@@ -2028,6 +2158,7 @@ const PERF = {
         cover: adv && settings.cover !== 'none' ? { style: settings.cover, date: settings.coverDate ? todayText() : '' } : null,
         numbering: adv && settings.numbering !== 'none' ? { position: settings.numbering } : null,
         template,
+        colors: colors ? { hl: colors.hl, ink: colors.ink } : null,
         pageWidth: note.width, pageHeight: note.height,
         pages,
         headings,
@@ -2215,7 +2346,8 @@ const PERF = {
     $('#support-actions').hidden = !CONFIG.github && !CONFIG.donate;
   }
 
-  const SEGS = [['cover', 'cover'], ['num', 'numbering'], ['numfrom', 'numberFrom'], ['stroke', 'stroke']];
+  const SEGS = [['cover', 'cover'], ['num', 'numbering'], ['numfrom', 'numberFrom'], ['stroke', 'stroke'],
+    ['hl', 'highlights'], ['dink', 'darkInk'], ['link', 'lightInk']];
 
   function renderSettings() {
     document.documentElement.classList.toggle('is-adv', settings.advanced);
@@ -2242,6 +2374,11 @@ const PERF = {
 
     // portada, numeración, trazo
     for (const [attr, key] of SEGS) for (const b of document.querySelectorAll(`[data-${attr}]`)) b.setAttribute('aria-pressed', String(b.getAttribute(`data-${attr}`) === settings[key]));
+    const cbits = [];
+    if (settings.highlights !== 'gray') cbits.push(t('hl' + settings.highlights[0].toUpperCase() + settings.highlights.slice(1)));
+    if (settings.darkInk !== 'gray') cbits.push(t('ink' + settings.darkInk[0].toUpperCase() + settings.darkInk.slice(1)));
+    if (settings.lightInk !== 'gray') cbits.push(t('ink' + settings.lightInk[0].toUpperCase() + settings.lightInk.slice(1)));
+    $('#colors-badge').textContent = cbits.length ? '· ' + cbits.join(' · ') : '';
     $('#cover-date').checked = !!settings.coverDate;
     $('#cover-date').closest('label').hidden = settings.cover === 'none';
     for (const b of document.querySelectorAll('[data-numfrom]')) b.disabled = settings.numbering === 'none' && false;

@@ -38,6 +38,9 @@
     numbering: 'none',       // none | bottom-center | bottom-corner | top-corner
     numberFrom: 'note',      // note (como en el cuaderno) | one (desde 1)
     stroke: 'image',         // image | vector
+    highlights: 'gray',      // gray | ocean | forest | coral | violet
+    darkInk: 'gray',         // gray | blue | red | green | violet
+    lightInk: 'gray',        // gray | sky | mint | pink | amber
     levels: { STRIPES: 1, GRAY_WHITE: 2, GRAY_BLACK: 3, BLACK_WHITE: 4 },
     include: { STRIPES: true, GRAY_WHITE: true, GRAY_BLACK: true, BLACK_WHITE: true },
   }, saved);
@@ -46,6 +49,31 @@
   settings.v = 2;
   delete settings.keepTemplate;
   const saveSettings = () => store.set('settings', settings);
+
+  // Colores del PDF. «gray» = sin tocar. Recuadros: [gris/blanco, gris/negro, negro/blanco]
+  const HL_PRESETS = {
+    gray: null,
+    ocean: ['4f86f7', 'bcd4ff', '1d3b8f'],
+    forest: ['3fae6a', 'c3ecd0', '1d6b3e'],
+    coral: ['f07a5a', 'ffd6c7', 'a63d2a'],
+    violet: ['9b6be8', 'e0d0ff', '5a33a0'],
+  };
+  const DARK_INKS = { gray: null, blue: '2f6fe4', red: 'd93b3b', green: '2a9d5c', violet: '7c4dd6' };
+  const LIGHT_INKS = { gray: null, sky: '7fb6ff', mint: '6fd3a0', pink: 'ff9a9a', amber: 'ffc04d' };
+  const rgb01 = (hex) => (hex ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) : null);
+  /** Lo que necesitan los workers y el PDF para colorear, o null si todo va en gris. */
+  function colorPlan() {
+    const p = HL_PRESETS[settings.highlights] || null;
+    const dark = DARK_INKS[settings.darkInk] || null, light = LIGHT_INKS[settings.lightInk] || null;
+    if (!p && !dark && !light) return null;
+    const hl = p ? { [TITLE_STYLES.GRAY_WHITE]: p[0], [TITLE_STYLES.GRAY_BLACK]: p[1], [TITLE_STYLES.BLACK_WHITE]: p[2] } : {};
+    return {
+      hl,
+      hlStyles: Object.keys(hl),
+      ink: dark || light ? { dark, light } : null,
+      inkRgb: dark || light ? { dark: rgb01(dark), light: rgb01(light) } : null,
+    };
+  }
 
   // Ajustes que de verdad se aplican: lo avanzado solo cuenta con el modo avanzado activo
   const eff = {
@@ -110,7 +138,7 @@
       for (const w of this.workers) {
         if (w.busy || job.next >= job.list.length || job.failed || job.cancelled) continue;
         if (!job.sent.has(w)) {
-          w.postMessage({ type: 'job', jobId: job.id, file: job.file, note: job.note, keep: job.keep, vector: job.vector });
+          w.postMessage({ type: 'job', jobId: job.id, file: job.file, note: job.note, keep: job.keep, vector: job.vector, hl: job.hl, ink: job.ink });
           job.sent.add(w);
         }
         w.busy = true;
@@ -119,7 +147,7 @@
     },
     /**
      * Procesa las páginas `list` del cuaderno. onItem(mensaje) por cada una.
-     * opts: { keep, vector, thumb (ancho de miniatura) }
+     * opts: { keep, vector, thumb (ancho de miniatura), hl (estilos a colorear), ink (colores para vectorial) }
      */
     async run(file, note, list, opts, onItem) {
       await this.init();
@@ -128,12 +156,14 @@
         const reader = blobReader(file);
         for (const index of list) {
           const r = await renderPage(reader, note, note.pages[index], { keepTemplate: !!opts.keep });
-          onItem({ type: 'page', index, width: r.width, height: r.height, data: await deflate(packbitsJs(r.pixels)), pixels: r.pixels });
+          const overlays = await titleOverlays(note, index, r.pixels, r.width, r.height, opts.hl || []);
+          onItem({ type: 'page', index, width: r.width, height: r.height, data: await deflate(packbitsJs(r.pixels)), pixels: r.pixels, overlays });
         }
         return;
       }
       return new Promise((resolve, reject) => {
         const job = { id: Math.random().toString(36).slice(2), file, note, list, keep: !!opts.keep, vector: !!opts.vector,
+          hl: opts.hl || [], ink: opts.ink || null,
           thumb: opts.thumb || 0, next: 0, done: 0, sent: new Set(), failed: false, cancelled: false };
         const finish = () => {
           this.jobs.delete(job.id);
@@ -228,12 +258,15 @@
       const fromOne = adv && settings.numberFrom === 'one';
       const pages = new Array(list.length);
       let done = 0;
-      await pool.run(entry.file, note, list, { keep: tplMode === 'keep', vector }, (m) => {
+      const colors = colorPlan();
+      const runOpts = { keep: tplMode === 'keep', vector, hl: colors ? colors.hlStyles : [], ink: colors ? colors.inkRgb : null };
+      await pool.run(entry.file, note, list, runOpts, (m) => {
         const i = outOf.get(m.index);
         const label = String(fromOne ? i + 1 : m.index + 1);
+        const overlays = m.overlays || [];
         pages[i] = m.vector
-          ? { width: m.width, height: m.height, label, vector: m.vector }
-          : { width: m.width, height: m.height, label, image: { width: m.width, height: m.height, data: m.data, filter: 'rlflate' } };
+          ? { width: m.width, height: m.height, label, vector: m.vector, overlays }
+          : { width: m.width, height: m.height, label, image: { width: m.width, height: m.height, data: m.data, filter: 'rlflate' }, overlays };
         entry.progress = [++done, list.length];
         updateProgress(entry);
       });
@@ -261,6 +294,7 @@
         cover: adv && settings.cover !== 'none' ? { style: settings.cover, date: settings.coverDate ? todayText() : '' } : null,
         numbering: adv && settings.numbering !== 'none' ? { position: settings.numbering } : null,
         template,
+        colors: colors ? { hl: colors.hl, ink: colors.ink } : null,
         pageWidth: note.width, pageHeight: note.height,
         pages,
         headings,
@@ -448,7 +482,8 @@
     $('#support-actions').hidden = !CONFIG.github && !CONFIG.donate;
   }
 
-  const SEGS = [['cover', 'cover'], ['num', 'numbering'], ['numfrom', 'numberFrom'], ['stroke', 'stroke']];
+  const SEGS = [['cover', 'cover'], ['num', 'numbering'], ['numfrom', 'numberFrom'], ['stroke', 'stroke'],
+    ['hl', 'highlights'], ['dink', 'darkInk'], ['link', 'lightInk']];
 
   function renderSettings() {
     document.documentElement.classList.toggle('is-adv', settings.advanced);
@@ -475,6 +510,11 @@
 
     // portada, numeración, trazo
     for (const [attr, key] of SEGS) for (const b of document.querySelectorAll(`[data-${attr}]`)) b.setAttribute('aria-pressed', String(b.getAttribute(`data-${attr}`) === settings[key]));
+    const cbits = [];
+    if (settings.highlights !== 'gray') cbits.push(t('hl' + settings.highlights[0].toUpperCase() + settings.highlights.slice(1)));
+    if (settings.darkInk !== 'gray') cbits.push(t('ink' + settings.darkInk[0].toUpperCase() + settings.darkInk.slice(1)));
+    if (settings.lightInk !== 'gray') cbits.push(t('ink' + settings.lightInk[0].toUpperCase() + settings.lightInk.slice(1)));
+    $('#colors-badge').textContent = cbits.length ? '· ' + cbits.join(' · ') : '';
     $('#cover-date').checked = !!settings.coverDate;
     $('#cover-date').closest('label').hidden = settings.cover === 'none';
     for (const b of document.querySelectorAll('[data-numfrom]')) b.disabled = settings.numbering === 'none' && false;

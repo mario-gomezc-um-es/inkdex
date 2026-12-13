@@ -19,6 +19,7 @@ Inkdex es una página web que funciona entera en tu navegador. Sueltas tus `.not
 - **Números de página** abajo en el centro, abajo en la esquina o arriba en la esquina. No cuentan la portada ni el índice; se puede numerar como en el cuaderno o desde 1, y el índice, el panel lateral y el lector usan la misma numeración (etiquetas de página del PDF).
 - **Portada** Minimal, LaTeX (tipografía Computer Modern, la de LaTeX, incrustada en el PDF) o Bloque, con el título, el subtítulo y la fecha. Con portada, el índice se titula «Índice».
 - **Trazo vectorial** (experimental): convierte la escritura en curvas con un vectorizador propio en WebAssembly.
+- **Colores**: colorea los recuadros grises de los títulos (Océano, Bosque, Coral, Violeta) y las tintas gris oscura y gris clara. Usa una paleta indexada, así que no cuesta tiempo ni tamaño.
 
 - **Plantilla propia** en PNG, JPG o PDF (primera página). Se estira al tamaño de la página, va detrás de la escritura y se guarda una sola vez dentro del PDF. Las plantillas PDF se leen con pdf.js, que se descarga de jsDelivr solo cuando se usa.
 - **Cabecera del índice:** subtítulo por archivo, fuente (Sans, Serif o Mono), tamaño del título y del subtítulo y alineación, con vista previa.
@@ -121,6 +122,7 @@ Inkdex runs entirely in your browser. Drop your `.note` files, pick your setting
 - Your own bookmark names: type them or import a `.txt`/`.csv` with one heading per line.
 - Editable title on the first page, several files at once, `.zip` download.
 - Advanced mode: page thumbnails and selection (click or ranges), page numbers that skip the index, Minimal/LaTeX/Block covers (Computer Modern embedded), experimental vector strokes, your own template (PNG/JPG/PDF), index header styling and sidebar names from a .txt/.csv.
+- Colors: recolor the gray heading boxes with a preset and turn the dark and light gray inks into colors (indexed palette, no extra time or size).
 
 Files never leave your device. Page decoding runs in WebAssembly across several Web Workers, and pages are stored with a `RunLengthDecode` + `FlateDecode` filter chain, which is about twice as fast to encode and ~20% smaller than plain Flate.
 

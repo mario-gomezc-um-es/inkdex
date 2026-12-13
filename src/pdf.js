@@ -5,6 +5,7 @@
  * y marcadores (outline) jerárquicos.
  */
 import { FONT_WIDTHS, CP1252_EXTRA, EMBED_FONTS } from './fontdata.js';
+import { TITLE_STYLES } from './core.js';
 
 const enc = new TextEncoder();
 
@@ -101,12 +102,29 @@ class PdfWriter {
   }
 }
 
-function imageDict(img, maskWhite = false) {
+function imageDict(img, maskWhite = false, colorSpace = '/DeviceGray') {
   const filter = img.filter === 'rlflate' ? '[/FlateDecode/RunLengthDecode]' : '/FlateDecode';
   // /Mask [255 255]: los píxeles 255 (papel vacío) se vuelven transparentes y dejan ver la plantilla
   return `<</Type/XObject/Subtype/Image/Width ${img.width}/Height ${img.height}` +
-    `/ColorSpace/DeviceGray/BitsPerComponent 8/Filter${filter}${maskWhite ? '/Mask[255 255]' : ''}>>`;
+    `/ColorSpace${colorSpace.startsWith('/') ? '' : ' '}${colorSpace}/BitsPerComponent 8/Filter${filter}${maskWhite ? '/Mask[255 255]' : ''}>>`;
 }
+
+/**
+ * Paleta de 256 grises con algunos grises exactos de Supernote cambiados por
+ * colores: las páginas siguen ocupando un byte por píxel y colorear no cuesta nada.
+ * swaps: [[gris, 'rrggbb'], …]. Devuelve la referencia al espacio de color.
+ */
+function indexedColorSpace(w, swaps) {
+  const pal = new Uint8Array(768);
+  for (let v = 0; v < 256; v++) pal[v * 3] = pal[v * 3 + 1] = pal[v * 3 + 2] = v;
+  for (const [v, hex] of swaps) {
+    if (!hex) continue;
+    for (let k = 0; k < 3; k++) pal[v * 3 + k] = parseInt(hex.slice(k * 2, k * 2 + 2), 16);
+  }
+  const palId = w.add('<<>>', pal);
+  return `${w.add(`[/Indexed/DeviceRGB 255 ${palId} 0 R]`)} 0 R`;
+}
+const HL_BACKGROUND = { [TITLE_STYLES.GRAY_WHITE]: 0x9d, [TITLE_STYLES.GRAY_BLACK]: 0xc9, [TITLE_STYLES.BLACK_WHITE]: 0x00 };
 
 /* ------------------------------ maquetación -------------------------------- */
 
@@ -278,7 +296,9 @@ function coverContent(style, info, W, H, pf) {
  *   headings: [{page (índice de salida), level 1..4, label|null, image|null}],
  *   stars: [índice de salida], starsMode: 'bookmarks'|'index'|'none',
  *   keywords: [{page, text}], links: [{page, rect, kind, target, uri}],
- *   template: null | imagen gris, labels: {...}
+ *   template: null | imagen gris, labels: {...},
+ *   colors: null | { ink: {dark, light} | null, hl: {código de estilo: 'rrggbb'} }
+ *     (las páginas pueden traer overlays: [{x, y, w, h, style, data}])
  * }
  */
 export function buildPdf(doc) {
@@ -294,6 +314,14 @@ export function buildPdf(doc) {
   const hd = Object.assign({ font: 'helvetica', titleSize: L.HEADER_SIZE, subtitleSize: 48, align: 'center' }, doc.header || {});
   const fam = FONT_FAMILIES[hd.font] || FONT_FAMILIES.helvetica;
   const hasCover = !!(doc.cover && doc.cover.style);
+
+  // Colores: tintas grises por paleta; recuadros de título con un recorte encima
+  const colors = doc.colors || {};
+  const pageCs = colors.ink ? indexedColorSpace(w, [[0x9d, colors.ink.dark], [0xc9, colors.ink.light]]) : '/DeviceGray';
+  const hlCs = {};
+  for (const [style, hex] of Object.entries(colors.hl || {})) {
+    if (hex && style in HL_BACKGROUND) hlCs[style] = indexedColorSpace(w, [[HL_BACKGROUND[style], hex]]);
+  }
 
   // Cabecera del índice: con portada, el índice se titula «Índice»
   const headTitle = hasCover ? lab.index : (doc.title || '');
@@ -359,7 +387,7 @@ export function buildPdf(doc) {
       if (r.kind === 'heading') {
         const x = x0 + (r.level - 1) * L.INDENT_STEP * s;
         if (r.image) {
-          const id = w.add(imageDict(r.image), r.image.data);
+          const id = w.add(imageDict(r.image, false, pageCs), r.image.data);
           const name = `I${xobjs.length}`;
           xobjs.push(`/${name} ${id} 0 R`);
           const dw = r.image.width * r.scale, dh = r.image.height * r.scale;
@@ -406,10 +434,16 @@ export function buildPdf(doc) {
       contents.push(w.add('<</Filter/FlateDecode>>', pg.vector));
       pre = 'Q\n';
     } else {
-      const imgId = w.add(imageDict(pg.image, !!tplId), pg.image.data);
+      const imgId = w.add(imageDict(pg.image, !!tplId, pageCs), pg.image.data);
       xo.push(`/Im0 ${imgId} 0 R`);
       pre += `q ${pg.width} 0 0 ${pg.height} 0 0 cm /Im0 Do Q\n`;
     }
+    (pg.overlays || []).forEach((o, k) => {
+      if (!hlCs[o.style]) return;
+      const id = w.add(imageDict({ width: o.w, height: o.h, filter: 'rlflate' }, false, hlCs[o.style]), o.data);
+      xo.push(`/H${k} ${id} 0 R`);
+      pre += `q ${o.w} 0 0 ${o.h} ${o.x} ${num(pg.height - o.y - o.h)} cm /H${k} Do Q\n`;
+    });
     if (doc.numbering && doc.numbering.position) {
       const sp = pg.width / 1920;
       const nb = toWinAnsi(pg.label || String(i + 1));

@@ -51,7 +51,8 @@ export async function createCodec(wasmBytes) {
      * Vectoriza la página actual: devuelve el flujo de contenido PDF (comprimido)
      * con los trazos como rellenos de curvas, en coordenadas de píxel (y hacia abajo).
      */
-    async vectorizeCurrent(W, H, eps = 1) {
+    /** ink: { light: [r,g,b] | null, dark: [r,g,b] | null } (0..1) recolors the gray tones. */
+    async vectorizeCurrent(W, H, eps = 1, ink = null) {
       const CLS = SRC + 2 * total + 4096;
       const MASK = CLS + total;
       const VIS = MASK + total;
@@ -71,7 +72,9 @@ export async function createCodec(wasmBytes) {
         }
         if (!n) continue;
         const pts = new Int32Array(memory.buffer, TOUT, n);
-        parts.push(`${(gray / 255).toFixed(3)} g\n`, contoursToPath(pts, eps), "f\n");
+        const col = ink && (level === 1 ? ink.light : level === 2 ? ink.dark : null);
+        const fill = col ? `${col.map((v) => +v.toFixed(3)).join(' ')} rg\n` : `${(gray / 255).toFixed(3)} g\n`;
+        parts.push(fill, contoursToPath(pts, eps), "f\n");
       }
       return deflate(new TextEncoder().encode(parts.join('')));
     },
@@ -166,3 +169,27 @@ export function packbitsJs(input) {
   out[o++] = 128;
   return out.subarray(0, o);
 }
+
+/**
+ * Recortes de la página bajo los recuadros de título que se van a colorear
+ * (gris/blanco, gris/negro, negro/blanco). En el PDF se dibujan encima con
+ * una paleta propia, así el recuadro cambia de color y el resto no.
+ * Devuelve [{x, y, w, h, style, data}] (data: PackBits + deflate).
+ */
+export async function titleOverlays(note, pageIndex, pixels, width, height, styles) {
+  if (!styles || !styles.length || !note.titles) return [];
+  const out = [];
+  for (const t of note.titles) {
+    if (t.page !== pageIndex || !styles.includes(t.style) || !t.rect) continue;
+    const [rx, ry, rw, rh] = t.rect;
+    const x0 = Math.max(0, rx), y0 = Math.max(0, ry);
+    const x1 = Math.min(width, rx + rw), y1 = Math.min(height, ry + rh);
+    const w = x1 - x0, h = y1 - y0;
+    if (w < 2 || h < 2) continue;
+    const crop = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) crop.set(pixels.subarray((y0 + y) * width + x0, (y0 + y) * width + x1), y * w);
+    out.push({ x: x0, y: y0, w, h, style: t.style, data: await deflate(packbitsJs(crop)) });
+  }
+  return out;
+}
+

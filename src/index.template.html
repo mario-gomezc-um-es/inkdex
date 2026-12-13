@@ -224,6 +224,21 @@ html:not(.is-adv) .adv{display:none!important}
 .check-row{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14.5px;color:#000;min-height:36px;cursor:pointer}
 .check-row input{width:18px;height:18px;accent-color:#000;margin:0}
 .numfrom{margin-top:8px}
+.colors{margin-top:24px;border-top:1.5px solid #c9c9c9;padding-top:6px}
+.colors summary{cursor:pointer;font-weight:700;font-size:16px;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
+.colors summary::-webkit-details-marker{display:none}
+.colors summary::before{content:"";flex:none;width:0;height:0;border-style:solid;border-width:6px 0 6px 9px;border-color:transparent transparent transparent currentColor;transition:transform .15s}
+.colors[open] summary::before{transform:rotate(90deg)}
+.colors .badge{font-weight:400;font-size:14px;color:#5c5c5c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.colors .ctl-grid{grid-template-columns:minmax(0,1fr);gap:6px;margin-top:4px}
+.colors .ctl-l{margin-top:8px}
+.seg.sw{flex-wrap:nowrap}
+.seg.sw button{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 5px;font-size:13.5px;white-space:nowrap}
+.seg.sw button span:last-child{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){.seg.sw button{padding:0 3px;font-size:13px}.seg.sw .trio,.seg.sw .dot{display:none}.seg.sw button span:last-child{padding-bottom:2px;box-shadow:inset 0 -3px 0 var(--c)}}
+.dot{width:13px;height:13px;border-radius:50%;border:1.5px solid currentColor;flex:none}
+.trio{display:inline-flex;gap:2px;flex:none}
+.trio i{width:6px;height:14px;border-radius:2px;outline:1px solid #8a8a8a}
 @media (max-width:420px){.covers{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <aside class="sheet-wrap" aria-labelledby="settings-title">
@@ -254,6 +269,19 @@ html:not(.is-adv) .adv{display:none!important}
       <button type="button" data-stars="index" data-i18n="starsIndex">Panel e índice</button>
       <button type="button" data-stars="none" data-i18n="starsNone">No incluir</button>
     </div>
+
+    <details class="colors" id="colors">
+      <summary><span data-i18n="colors">Colores</span><span class="badge" id="colors-badge"></span></summary>
+      <p class="hint" data-i18n="colorsHint">Colorea el PDF.</p>
+      <div class="ctl-grid">
+        <span class="ctl-l" data-i18n="hlColors">Recuadros de título</span>
+        <div class="seg small sw" role="group"><button type="button" data-hl="gray" style="--c:#9d9d9d"><span class="trio" aria-hidden="true"><i style="background:#9d9d9d"></i><i style="background:#c9c9c9"></i><i style="background:#000000"></i></span><span data-i18n="hlGray">gray</span></button><button type="button" data-hl="ocean" style="--c:#4f86f7"><span class="trio" aria-hidden="true"><i style="background:#4f86f7"></i><i style="background:#bcd4ff"></i><i style="background:#1d3b8f"></i></span><span data-i18n="hlOcean">ocean</span></button><button type="button" data-hl="forest" style="--c:#3fae6a"><span class="trio" aria-hidden="true"><i style="background:#3fae6a"></i><i style="background:#c3ecd0"></i><i style="background:#1d6b3e"></i></span><span data-i18n="hlForest">forest</span></button><button type="button" data-hl="coral" style="--c:#f07a5a"><span class="trio" aria-hidden="true"><i style="background:#f07a5a"></i><i style="background:#ffd6c7"></i><i style="background:#a63d2a"></i></span><span data-i18n="hlCoral">coral</span></button><button type="button" data-hl="violet" style="--c:#9b6be8"><span class="trio" aria-hidden="true"><i style="background:#9b6be8"></i><i style="background:#e0d0ff"></i><i style="background:#5a33a0"></i></span><span data-i18n="hlViolet">violet</span></button></div>
+        <span class="ctl-l" data-i18n="darkInk">Tinta gris oscura</span>
+        <div class="seg small sw" role="group"><button type="button" data-dink="gray" style="--c:#9d9d9d"><span class="dot" style="background:#9d9d9d" aria-hidden="true"></span><span data-i18n="inkGray">gray</span></button><button type="button" data-dink="blue" style="--c:#2f6fe4"><span class="dot" style="background:#2f6fe4" aria-hidden="true"></span><span data-i18n="inkBlue">blue</span></button><button type="button" data-dink="red" style="--c:#d93b3b"><span class="dot" style="background:#d93b3b" aria-hidden="true"></span><span data-i18n="inkRed">red</span></button><button type="button" data-dink="green" style="--c:#2a9d5c"><span class="dot" style="background:#2a9d5c" aria-hidden="true"></span><span data-i18n="inkGreen">green</span></button><button type="button" data-dink="violet" style="--c:#7c4dd6"><span class="dot" style="background:#7c4dd6" aria-hidden="true"></span><span data-i18n="inkViolet">violet</span></button></div>
+        <span class="ctl-l" data-i18n="lightInk">Tinta gris clara</span>
+        <div class="seg small sw" role="group"><button type="button" data-link="gray" style="--c:#c9c9c9"><span class="dot" style="background:#c9c9c9" aria-hidden="true"></span><span data-i18n="inkGray">gray</span></button><button type="button" data-link="sky" style="--c:#7fb6ff"><span class="dot" style="background:#7fb6ff" aria-hidden="true"></span><span data-i18n="inkSky">sky</span></button><button type="button" data-link="mint" style="--c:#6fd3a0"><span class="dot" style="background:#6fd3a0" aria-hidden="true"></span><span data-i18n="inkMint">mint</span></button><button type="button" data-link="pink" style="--c:#ff9a9a"><span class="dot" style="background:#ff9a9a" aria-hidden="true"></span><span data-i18n="inkPink">pink</span></button><button type="button" data-link="amber" style="--c:#ffc04d"><span class="dot" style="background:#ffc04d" aria-hidden="true"></span><span data-i18n="inkAmber">amber</span></button></div>
+      </div>
+    </details>
 
     <div class="adv">
       <h3 data-i18n="cover">Portada</h3>
