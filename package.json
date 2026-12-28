@@ -1,7 +1,7 @@
 {
   "name": "inkdex",
-  "version": "1.0.0",
-  "description": "Supernote .note → PDF con índice, en el navegador",
+  "version": "2.0.0",
+  "description": "Supernote .note to PDF with an index, in the browser",
   "type": "module",
   "license": "Apache-2.0",
   "scripts": {

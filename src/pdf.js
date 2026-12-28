@@ -6,6 +6,7 @@
  */
 import { FONT_WIDTHS, CP1252_EXTRA, EMBED_FONTS } from './fontdata.js';
 import { TITLE_STYLES } from './core.js';
+import { calendarDays, planCalendar, drawCalendarPage, CAL_SIZES } from './calendar.js';
 
 const enc = new TextEncoder();
 
@@ -109,22 +110,88 @@ function imageDict(img, maskWhite = false, colorSpace = '/DeviceGray') {
     `/ColorSpace${colorSpace.startsWith('/') ? '' : ' '}${colorSpace}/BitsPerComponent 8/Filter${filter}${maskWhite ? '/Mask[255 255]' : ''}>>`;
 }
 
-/**
- * Paleta de 256 grises con algunos grises exactos de Supernote cambiados por
- * colores: las páginas siguen ocupando un byte por píxel y colorear no cuesta nada.
- * swaps: [[gris, 'rrggbb'], …]. Devuelve la referencia al espacio de color.
+/* --------------------------------- colours --------------------------------- */
+/*
+ * As in the plugin: the page keeps one byte per pixel and is coloured through a 256-entry
+ * palette. Each anchor maps one exact Supernote gray to a colour (unset = keep the gray) and
+ * the grays in between (antialiased edges) blend between their two anchors. With no colour
+ * set this is the identity, so an untouched notebook looks exactly the same.
  */
-function indexedColorSpace(w, swaps) {
+
+/** The grays a Supernote page is made of: black, dark gray, light gray, white ink, paper. */
+const INK_GRAYS = [0x00, 0x9d, 0xc9, 0xfe, 0xff];
+/** Box and letters of each heading style (stripes, gray/white, gray/black, black/white). */
+const HEAD_BOX = [0xff, 0x9d, 0xc9, 0x00];
+const HEAD_TEXT = [0x00, 0xfe, 0x00, 0xfe];
+
+/** Heading style as stored by the Supernote → 0 stripes, 1 gray/white, 2 gray/black, 3 black/white. */
+export function styleIndex(code) {
+  return code === TITLE_STYLES.STRIPES ? 0 : code === TITLE_STYLES.GRAY_WHITE ? 1 : code === TITLE_STYLES.GRAY_BLACK ? 2 : 3;
+}
+
+const rgbOf = (hex) => (hex && /^[0-9a-f]{6}$/i.test(hex) ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) : null);
+const rgbSame = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+
+function paletteAnchors(v, col) {
   const pal = new Uint8Array(768);
-  for (let v = 0; v < 256; v++) pal[v * 3] = pal[v * 3 + 1] = pal[v * 3 + 2] = v;
-  for (const [v, hex] of swaps) {
-    if (!hex) continue;
-    for (let k = 0; k < 3; k++) pal[v * 3 + k] = parseInt(hex.slice(k * 2, k * 2 + 2), 16);
+  const n = v.length;
+  for (let x = 0; x < 256; x++) {
+    let i = 0;
+    while (i < n - 2 && x > v[i + 1]) i++;
+    const a = v[i], b = v[i + 1];
+    const ca = col[i] || [a, a, a], cb = col[i + 1] || [b, b, b];
+    const t = Math.min(1, Math.max(0, b > a ? (x - a) / (b - a) : 0));
+    for (let k = 0; k < 3; k++) pal[x * 3 + k] = Math.round(ca[k] + (cb[k] - ca[k]) * t);
   }
+  return pal;
+}
+
+/**
+ * colors: { ink: [hex|null ×4] (black, dark gray, light gray, white ink),
+ *           box: [hex|null ×4], text: [hex|null ×4] (per heading style) } — null = unchanged.
+ */
+function normColors(colors) {
+  const four = (a) => [0, 1, 2, 3].map((i) => rgbOf(a && a[i]));
+  return { ink: four(colors && colors.ink), box: four(colors && colors.box), text: four(colors && colors.text) };
+}
+const inkColour = (c, gray) => {
+  for (let i = 0; i < 4; i++) if (INK_GRAYS[i] === gray && c.ink[i]) return c.ink[i];
+  return [gray, gray, gray];
+};
+/** Does this heading style need its own colours (box or letters differ from the page's)? */
+const headCustom = (c, st) =>
+  (!!c.box[st] && !rgbSame(c.box[st], inkColour(c, HEAD_BOX[st]))) || (!!c.text[st] && !rgbSame(c.text[st], inkColour(c, HEAD_TEXT[st])));
+
+/** Heading styles (0..3) whose boxes are drawn again on top of the page with their own palette. */
+export function customHeadStyles(colors) {
+  const c = normColors(colors);
+  return [0, 1, 2, 3].filter((st) => headCustom(c, st));
+}
+
+/** The page palette (ink), or for a heading style its box and letters on top of it. */
+function buildPalette(c, st) {
+  const col = [c.ink[0], c.ink[1], c.ink[2], c.ink[3], null];
+  if (st >= 0) {
+    for (let i = 0; i < 5; i++) {
+      if (INK_GRAYS[i] === HEAD_BOX[st] && c.box[st]) col[i] = c.box[st];
+      if (INK_GRAYS[i] === HEAD_TEXT[st] && c.text[st]) col[i] = c.text[st];
+    }
+  }
+  return paletteAnchors(INK_GRAYS, col);
+}
+
+function indexedSpace(w, pal) {
   const palId = w.add('<<>>', pal);
   return `${w.add(`[/Indexed/DeviceRGB 255 ${palId} 0 R]`)} 0 R`;
 }
-const HL_BACKGROUND = { [TITLE_STYLES.GRAY_WHITE]: 0x9d, [TITLE_STYLES.GRAY_BLACK]: 0xc9, [TITLE_STYLES.BLACK_WHITE]: 0x00 };
+
+/** Ink colours for vector strokes: {light, dark, black} as [r, g, b] in 0..1, or null. */
+export function vectorInk(colors) {
+  const c = normColors(colors);
+  if (!c.ink[0] && !c.ink[1] && !c.ink[2]) return null;
+  const f = (rgb) => (rgb ? rgb.map((v) => v / 255) : null);
+  return { black: f(c.ink[0]), dark: f(c.ink[1]), light: f(c.ink[2]) };
+}
 
 /* ------------------------------ maquetación -------------------------------- */
 
@@ -315,13 +382,10 @@ export function buildPdf(doc) {
   const fam = FONT_FAMILIES[hd.font] || FONT_FAMILIES.helvetica;
   const hasCover = !!(doc.cover && doc.cover.style);
 
-  // Colores: tintas grises por paleta; recuadros de título con un recorte encima
-  const colors = doc.colors || {};
-  const pageCs = colors.ink ? indexedColorSpace(w, [[0x9d, colors.ink.dark], [0xc9, colors.ink.light]]) : '/DeviceGray';
-  const hlCs = {};
-  for (const [style, hex] of Object.entries(colors.hl || {})) {
-    if (hex && style in HL_BACKGROUND) hlCs[style] = indexedColorSpace(w, [[HL_BACKGROUND[style], hex]]);
-  }
+  // Colours: the inks through the page palette; recoloured heading boxes get a crop on top
+  const col = normColors(doc.colors);
+  const pageCs = col.ink.some(Boolean) ? indexedSpace(w, buildPalette(col, -1)) : '/DeviceGray';
+  const hlCs = [0, 1, 2, 3].map((st) => (headCustom(col, st) ? indexedSpace(w, buildPalette(col, st)) : pageCs));
 
   // Cabecera del índice: con portada, el índice se titula «Índice»
   const headTitle = hasCover ? lab.index : (doc.title || '');
@@ -347,13 +411,50 @@ export function buildPdf(doc) {
   }
   const indexLayout = rows.length ? layoutIndex(rows, W, H, s, firstRowY) : [];
   const nIndex = indexLayout.length;
-  const nFront = (hasCover ? 1 : 0) + nIndex;
+
+  // Calendar: planned now, so the page tree knows how many pages it takes
+  const calOpt = doc.calendar && (doc.calendar.place === 'before' || doc.calendar.place === 'after') ? doc.calendar : null;
+  const calData = calOpt ? calendarDays(doc.pages, doc.keywords || []) : null;
+  let plan = null;
+  if (calData) {
+    let startY = -1;
+    if (calOpt.place === 'after' && calOpt.below && nIndex) {
+      const last = indexLayout[nIndex - 1][indexLayout[nIndex - 1].length - 1];
+      if (last) startY = last.y + last.h;
+    }
+    plan = planCalendar(calData, { layout: calOpt.layout, style: calOpt.style, size: CAL_SIZES[calOpt.size] ?? 2, titleSize: calOpt.titleSize }, W, H, s, startY);
+    if (plan.shared && (calOpt.place !== 'after' || !nIndex)) plan.shared = false;
+  }
+  const calBefore = !!plan && calOpt.place === 'before';
+  const nCalOwn = plan ? plan.npages - (plan.shared ? 1 : 0) : 0;
+  // Front pages: cover, [calendar], index, [calendar]
+  const offIndex = (hasCover ? 1 : 0) + (calBefore ? nCalOwn : 0);
+  const offCal = plan ? (calBefore ? (hasCover ? 1 : 0) : offIndex + nIndex) : 0;
+  const nFront = (hasCover ? 1 : 0) + nIndex + nCalOwn;
   const total = nFront + doc.pages.length;
 
   const pageIds = [];
   for (let i = 0; i < total; i++) pageIds.push(w.reserve());
   const noteRef = (p) => pageIds[nFront + p];
   const destFor = (p) => `[${noteRef(p)} 0 R/XYZ 0 ${doc.pages[p] ? doc.pages[p].height : H} 0]`;
+  const linkAnnot = (x0, y0, x1, y1, p) =>
+    w.add(`<</Type/Annot/Subtype/Link/Rect[${num(x0)} ${num(y0)} ${num(x1)} ${num(y1)}]/Border[0 0 0]/Dest${destFor(p)}>>`);
+  const calLabels = { calendar: lab.calendar || 'Calendar', months: lab.months || [], weekdays: lab.weekdays || [] };
+  /** Draws calendar page pg; returns its content and the link annotations of its days. */
+  const calendarContent = (pf, pg) => {
+    const out = [], links = [];
+    const D = {
+      out, links, num, H, s,
+      text: (font, utf8, size, x, yTop, gray, centre) => {
+        const b = toWinAnsi(utf8);
+        const tw = textWidth(b, size, font);
+        out.push(textOp(pf, font, b, size, centre ? x - tw / 2 : x, H - yTop, gray));
+      },
+      width: (font, utf8, size) => textWidth(toWinAnsi(utf8), size, font),
+    };
+    drawCalendarPage(D, plan, calData, calLabels, { font: fam.bold, alignLeft: hd.align === 'left', width: W }, pg);
+    return { content: out.join(''), annots: links.map((l) => linkAnnot(l.x0, H - l.y1, l.x1, H - l.y0, l.page)) };
+  };
   const writePage = (id, pw, ph, contentIds, res, annots) => {
     w.write(id, `<</Type/Page/Parent ${pagesId} 0 R/MediaBox[0 0 ${num(pw)} ${num(ph)}]/Resources${res}` +
       `/Contents${contentIds.length === 1 ? ` ${contentIds[0]} 0 R` : `[${contentIds.map((c) => `${c} 0 R`).join(' ')}]`}` +
@@ -387,7 +488,7 @@ export function buildPdf(doc) {
       if (r.kind === 'heading') {
         const x = x0 + (r.level - 1) * L.INDENT_STEP * s;
         if (r.image) {
-          const id = w.add(imageDict(r.image, false, pageCs), r.image.data);
+          const id = w.add(imageDict(r.image, false, hlCs[r.style ?? 3] || pageCs), r.image.data);
           const name = `I${xobjs.length}`;
           xobjs.push(`/${name} ${id} 0 R`);
           const dw = r.image.width * r.scale, dh = r.image.height * r.scale;
@@ -411,8 +512,22 @@ export function buildPdf(doc) {
       }
       c += `q 0.45 G ${num(2.5 * s)} w [${num(5.5 * s)} ${num(5.5 * s)}] 0 d ${num(x0)} ${num(H - y - h)} m ${num(x1)} ${num(H - y - h)} l S Q\n`;
     }
+    if (plan && plan.shared && k === nIndex - 1) {
+      // the calendar starts right below the index
+      const cal = calendarContent(pf, 0);
+      c += cal.content;
+      annots.push(...cal.annots);
+    }
     const cid = w.add('<<>>', enc.encode(c));
-    writePage(pageIds[(hasCover ? 1 : 0) + k], W, H, [cid], `<</Font<<${pf.dict()}>>${xobjs.length ? `/XObject<<${xobjs.join('')}>>` : ''}>>`, annots);
+    writePage(pageIds[offIndex + k], W, H, [cid], `<</Font<<${pf.dict()}>>${xobjs.length ? `/XObject<<${xobjs.join('')}>>` : ''}>>`, annots);
+  }
+
+  // ---- calendar pages of their own ----
+  for (let pg = plan && plan.shared ? 1 : 0; plan && pg < plan.npages; pg++) {
+    const pf = pageFonts(fonts);
+    const cal = calendarContent(pf, pg);
+    const cid = w.add('<<>>', enc.encode(cal.content));
+    writePage(pageIds[offCal + pg - (plan.shared ? 1 : 0)], W, H, [cid], `<</Font<<${pf.dict()}>>>>`, cal.annots);
   }
 
   // ---- páginas del cuaderno ----
@@ -439,8 +554,9 @@ export function buildPdf(doc) {
       pre += `q ${pg.width} 0 0 ${pg.height} 0 0 cm /Im0 Do Q\n`;
     }
     (pg.overlays || []).forEach((o, k) => {
-      if (!hlCs[o.style]) return;
-      const id = w.add(imageDict({ width: o.w, height: o.h, filter: 'rlflate' }, false, hlCs[o.style]), o.data);
+      const st = typeof o.style === 'number' ? o.style : styleIndex(o.style);
+      if (!headCustom(col, st)) return;
+      const id = w.add(imageDict({ width: o.w, height: o.h, filter: 'rlflate' }, false, hlCs[st]), o.data);
       xo.push(`/H${k} ${id} 0 R`);
       pre += `q ${o.w} 0 0 ${o.h} ${o.x} ${num(pg.height - o.y - o.h)} cm /H${k} Do Q\n`;
     });
@@ -488,8 +604,11 @@ export function buildPdf(doc) {
   const root = { children: [], open: true };
   const node = (title, dest, open = false) => ({ title, dest, open, children: [] });
   if (hasCover) root.children.push(node(doc.title || lab.cover, `[${pageIds[0]} 0 R/XYZ 0 ${H} 0]`));
-  const firstIndex = pageIds[hasCover ? 1 : 0];
+  const firstIndex = pageIds[offIndex];
+  const calId = plan ? (plan.shared ? pageIds[offIndex + nIndex - 1] : pageIds[offCal]) : 0;
+  if (calBefore) root.children.push(node(calLabels.calendar, `[${calId} 0 R/XYZ 0 ${H} 0]`));
   if (nIndex) root.children.push(node(lab.index, `[${firstIndex} 0 R/XYZ 0 ${H} 0]`));
+  if (plan && !calBefore) root.children.push(node(calLabels.calendar, `[${calId} 0 R/XYZ 0 ${plan.shared ? num(H - plan.titleTop + 20 * s) : H} 0]`));
   if (doc.headings.length) {
     const group = node(`${lab.headings} (${doc.headings.length})`, `[${firstIndex} 0 R/XYZ 0 ${H} 0]`, true);
     const stack = [group];

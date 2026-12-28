@@ -6,8 +6,8 @@ This product includes software derived from supernotelib / supernote-tool
 licensed under the Apache License, Version 2.0. The .note file parser and
 the RATTA_RLE decoder in src/core.js and src/rle.c are ports of that code.
 
-This product bundles the Schibsted Grotesk typeface (Fontsource package),
-licensed under the SIL Open Font License 1.1 (see src/fonts/OFL.txt).
+The calendar pages (src/calendar.js) and the colour palettes are ports of the
+Inkdex plugin for Supernote, so the website and the plugin make the same PDF.
 
 This product bundles CMU Serif (Computer Modern Unicode, Fontsource package
 @fontsource/cmu-serif), licensed under the SIL Open Font License 1.1

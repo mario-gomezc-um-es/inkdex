@@ -1,135 +1,76 @@
 # Inkdex
 
-**Convierte cuadernos `.note` de Supernote en PDF con índice, sin subir tus archivos.**
-*English below.*
+**Turn Supernote `.note` notebooks into PDFs with an index, right in your browser.**
 
-Inkdex es una página web que funciona entera en tu navegador. Sueltas tus `.note`, eliges los ajustes y descargas un PDF que se navega como en el Supernote:
+Try it at https://mario-gomezc-um-es.github.io/inkdex/
 
-- **Plantilla:** quítala o mantenla.
-- **Índice al principio** con tus títulos manuscritos como imagen, sangrados según su estilo y enlazados a su página.
-- **Jerarquía de los subrayados:** decide qué estilo (rayas, gris con letra blanca, gris con letra negra, negro con letra blanca) va en cada nivel, o deja alguno fuera.
-- **Estrellas:** en el panel lateral, en el panel y en el índice, o fuera.
-- **Nombres propios para los marcadores:** escríbelos o importa un `.txt`/`.csv` con un título por línea.
-- **Título de la primera página** editable (por defecto, el nombre del archivo).
-- Varios archivos a la vez y descarga conjunta en `.zip`.
+Inkdex is a single web page that runs entirely on your device. Drop one or more `.note` files, pick an export style and download a PDF you can navigate like your Supernote. Nothing is uploaded: there is no server, no account and no analytics, and the page keeps working offline once it has loaded.
 
-**Modo avanzado** (interruptor junto a «Ajustes»):
+It has the same options as the Inkdex plugin for Supernote, laid out the same way, and it makes the same PDF. The calendar and the colour palettes are ports of the plugin's C core, and the test in `test/parity.mjs` checks that both engines draw identical pages.
 
-- **Vista previa y selección de páginas:** miniaturas de todo el cuaderno (toca para incluir o quitar, Mayúsculas para un tramo, lupa para verla en grande) o un intervalo como `1-10, 15, 20-`.
-- **Números de página** abajo en el centro, abajo en la esquina o arriba en la esquina. No cuentan la portada ni el índice; se puede numerar como en el cuaderno o desde 1, y el índice, el panel lateral y el lector usan la misma numeración (etiquetas de página del PDF).
-- **Portada** Minimal, LaTeX (tipografía Computer Modern, la de LaTeX, incrustada en el PDF) o Bloque, con el título, el subtítulo y la fecha. Con portada, el índice se titula «Índice».
-- **Trazo vectorial** (experimental): convierte la escritura en curvas con un vectorizador propio en WebAssembly.
-- **Colores**: colorea los recuadros grises de los títulos (Océano, Bosque, Coral, Violeta) y las tintas gris oscura y gris clara. Usa una paleta indexada, así que no cuesta tiempo ni tamaño.
+## What you get
 
-- **Plantilla propia** en PNG, JPG o PDF (primera página). Se estira al tamaño de la página, va detrás de la escritura y se guarda una sola vez dentro del PDF. Las plantillas PDF se leen con pdf.js, que se descarga de jsDelivr solo cuando se usa.
-- **Cabecera del índice:** subtítulo por archivo, fuente (Sans, Serif o Mono), tamaño del título y del subtítulo y alineación, con vista previa.
-- **Nombres del panel lateral desde un .txt o .csv**, con reparto voraz: la línea 1 va al primer título del índice, la 2 al segundo… hasta que se acabe la lista o los títulos, sin errores. Una línea vacía salta un título. «Descargar lista para editar» genera el archivo con los nombres actuales para modificarlo y volver a subirlo.
+The PDF opens with an index of your handwritten headings, shown as you wrote them, indented by level and linked to their pages, with matching bookmarks in the sidebar. You decide which highlight style (stripes, gray with white text, gray with black text, black with white text) goes on each level, or leave a style out. Starred pages can go in the sidebar, in the sidebar and the index, or nowhere.
 
-Ejemplo de lista:
+You can add a cover in one of three designs (Minimal, LaTeX with Computer Modern embedded, or Block), with today's date if you like. A calendar can go before or after the index, or right below it. It marks the days you wrote on, taken from the date each page was created and from the dates the Ink Date plugin leaves as keywords, and every day with notes links to its first page. It comes in three layouts (days, months, weeks), four looks (LaTeX, Methods, Dots, Blocks) and three sizes.
 
-```
-Tema 1: Teorema de la función inversa
-1.1 Introducción
-Teorema 1
-Teorema 2
+Colours work through a palette, so they cost no time and no size. Each Supernote gray (black, dark gray, light gray and white) can become one of 18 soft colours, and each heading style can have its own box and letter colours at three opacities. Whatever you leave alone stays exactly as it was.
 
-1.2 El teorema en Rⁿ
-```
+Page numbers can sit at the bottom, in the corner or at the top, counted as in the notebook or from 1; the cover, calendar and index pages are not counted, and the index and sidebar use the same numbers. The background template can be kept, removed or replaced with your own PNG, JPG or PDF. Strokes can stay as images or become vector curves that are sharp at any zoom.
 
-### Privacidad
+All of this is saved in four export styles. Pick one and every option loads; whatever you change is saved in that style, and Reset takes it back to the standard export.
 
-Los archivos no salen de tu dispositivo: la lectura del `.note` y la creación del PDF ocurren en tu navegador. La página no usa analítica ni carga nada de terceros (la tipografía va incluida).
+On each file you can also set the title and subtitle, pick pages by tapping thumbnails or typing a range such as `1-10, 15, 30-`, and give the sidebar bookmarks your own names by typing them or importing a `.txt` or `.csv` with one name per line. Several files can be converted at once and downloaded together as a `.zip`.
 
-### Velocidad
+## Speed
 
-- Descompresión de páginas en **WebAssembly** (`src/rle.c`), escrita directamente sobre el búfer final.
-- Las páginas se reparten entre **varios hilos** (Web Workers).
-- Las imágenes se guardan en el PDF con la cadena de filtros `RunLengthDecode` + `FlateDecode`: comprimir así es casi el doble de rápido que comprimir la imagen en bruto y el PDF ocupa un ~20 % menos.
-- El generador de PDF es propio y no tiene dependencias.
+Page decoding is written in C and compiled to WebAssembly, pages are spread across several Web Workers, and images use the PDF's own `RunLengthDecode` + `FlateDecode` filter chain, which encodes about twice as fast as plain Flate and comes out around 20% smaller. The PDF writer is purpose-built and has no dependencies.
 
-Medido con un cuaderno de 88 páginas del Manta (157 MB) en un equipo modesto de 2 núcleos:
+Measured with an 88-page Manta notebook (157 MB):
 
-| | Tiempo hasta el PDF | Tamaño del PDF |
+| | Time to the PDF | PDF size |
 |---|---|---|
-| Exportar en la tablet (medido por un usuario) | 45 s | 16,3 MB |
-| supernote-tool, solo dibujar páginas | ≈27 s | — |
-| Script de Python optimizado | 2,7 s | 11,3 MB |
-| **Inkdex, equipo de 2 núcleos** | **1,4 s** | **10,4 MB** |
-| **Inkdex, MacBook Air M2 (medido por un usuario)** | **≤ 0,6 s** | **10,4 MB** |
-| Inkdex con trazo vectorial, 2 núcleos | 9,4 s | 14,8 MB |
+| Export on the tablet (measured by a user) | 45 s | 16.3 MB |
+| supernote-tool, drawing the pages only | ≈27 s | — |
+| Optimized Python script | 2.7 s | 11.3 MB |
+| **Inkdex, 2-core machine** | **1.4 s** | **10.4 MB** |
+| **Inkdex, MacBook Air M2 (measured by a user)** | **≤ 0.6 s** | **10.4 MB** |
 
-Descomprimir una página: 306 ms (supernote-tool) → 36 ms (Python optimizado) → 2,4 ms (JavaScript) → **1,5 ms (WebAssembly)**.
+Decoding one page takes 306 ms with supernote-tool, 36 ms with an optimized Python script, 2.4 ms in JavaScript and 1.5 ms in WebAssembly.
 
-### Compatibilidad
+## Compatibility
 
-Probado con cuadernos del Manta (firmware Chauvet 3.x). El lector del formato sigue a [supernotelib](https://github.com/jya-dev/supernote-tool), así que debería funcionar con A5X, A6X, Nomad y A5 original, pero aún no se ha comprobado con archivos reales de esos modelos. Si alguno falla, abre una *issue* y, si puedes, adjunta un `.note` de ejemplo.
+It is tested with Manta notebooks on Chauvet 3.x firmware. The reader follows supernotelib, so A5X, A6X, Nomad and the original A5 should work too, but they have not been checked with real files yet. If one fails, please open an issue, ideally with a sample `.note`. It runs in recent Chrome, Edge, Firefox and Safari (16.4 or later).
 
-Navegadores: Chrome, Edge, Firefox y Safari recientes (Safari 16.4 o posterior).
+## Development
 
-### Publicarlo en GitHub Pages
-
-1. Sube este repositorio a GitHub.
-2. *Settings → Pages → Deploy from a branch*, rama `main`, carpeta `/ (root)`.
-3. La web queda en `https://mario-gomezc-um-es.github.io/inkdex/`.
-
-`index.html` ya está compilado y es autocontenido: no necesita servidor ni dependencias.
-
-### Desarrollo
+`index.html` is prebuilt and self-contained, so GitHub Pages can serve it straight from the `main` branch. After changing anything in `src/`, rebuild it:
 
 ```
-node build.mjs          # genera index.html a partir de src/
-python3 tools/gen_fonts.py   # regenera src/fontdata.js (anchos y fuentes CMU)
-./build_wasm.sh         # recompila src/rle.c → src/rle.wasm (requiere clang con wasm32)
-node test/e2e.mjs MI.note salida.pdf    # conversión completa desde Node
+node build.mjs
 ```
 
-| Archivo | Qué hace |
+`python3 tools/gen_fonts.py` regenerates `src/fontdata.js`, `./build_wasm.sh` rebuilds `src/rle.wasm` (it needs clang with the wasm32 target), and `node test/parity.mjs NOTE.note out.pdf "key=value\nkey=value"` builds a PDF from the same options the plugin sends to its C core, for comparing the two.
+
+| File | What it does |
 |---|---|
-| `src/core.js` | Lee el formato `.note` y descomprime páginas y títulos |
-| `src/rle.c` | Descompresor y compresor PackBits en WebAssembly |
-| `src/codec.js` | Envoltorio del módulo WebAssembly |
-| `src/pdf.js` | Generador de PDF (índice, enlaces, marcadores) |
-| `src/worker.js` | Trabajo de cada hilo |
-| `src/app.js` | Interfaz y textos (español e inglés) |
-| `src/index.template.html` | Estructura y estilos |
+| `src/core.js` | Reads the `.note` format and decodes pages and headings |
+| `src/rle.c` | Decoder and PackBits encoder in WebAssembly |
+| `src/codec.js` | Wrapper for the WebAssembly module |
+| `src/calendar.js` | Calendar pages, ported from the plugin |
+| `src/pdf.js` | PDF writer: index, cover, calendar, colours, links and bookmarks |
+| `src/worker.js` | What each worker thread does |
+| `src/app.js`, `src/i18n.js` | Interface and texts (English and Spanish) |
+| `src/index.template.html` | Structure and styles |
 
-Los enlaces de apoyo (GitHub y donativos) se configuran al principio de `src/app.js`, en `CONFIG`.
+The GitHub and donation links are set at the top of `src/app.js`, in `CONFIG`.
 
-### Apoyar el proyecto
+## Support
 
-Inkdex es gratuito. Si te ahorra tiempo, puedes contribuir con código (las *pull requests* son bienvenidas) o con un donativo en [Ko-fi](https://ko-fi.com/mariogc).
+Inkdex is free. If it saves you time, pull requests are welcome, and so is a coffee on [Ko-fi](https://ko-fi.com/mariogc).
 
-Web: https://mario-gomezc-um-es.github.io/inkdex/
+## License and credits
 
-### Licencia y créditos
+Apache License 2.0 (see `LICENSE`). The `.note` reader is ported from **supernotelib** by jya (Apache 2.0); see `NOTICE`. CMU Serif is under the SIL Open Font License (`src/fonts/CMU-OFL.txt`). The vectorizer is our own and does not use potrace.
 
-Apache License 2.0 (ver `LICENSE`). La lectura del formato `.note` está portada de **supernotelib** de jya (Apache 2.0); ver `NOTICE`. Tipografías Schibsted Grotesk y CMU Serif, SIL Open Font License (`src/fonts/OFL.txt`, `src/fonts/CMU-OFL.txt`). El vectorizador es propio (no usa potrace).
-
-Inkdex no está afiliado a Supernote ni a Ratta.
-
----
-
-## English
-
-**Turn Supernote `.note` notebooks into PDFs with an index, without uploading your files.**
-
-Inkdex runs entirely in your browser. Drop your `.note` files, pick your settings and download a PDF you can navigate like your Supernote:
-
-- Remove or keep the background template.
-- An index up front with your handwritten headings as images, indented by style and linked to their pages.
-- Choose which highlight style (stripes, gray/white text, gray/black text, black/white text) goes on each level, or leave one out.
-- Starred pages in the sidebar, in the sidebar and the index, or left out.
-- Your own bookmark names: type them or import a `.txt`/`.csv` with one heading per line.
-- Editable title on the first page, several files at once, `.zip` download.
-- Advanced mode: page thumbnails and selection (click or ranges), page numbers that skip the index, Minimal/LaTeX/Block covers (Computer Modern embedded), experimental vector strokes, your own template (PNG/JPG/PDF), index header styling and sidebar names from a .txt/.csv.
-- Colors: recolor the gray heading boxes with a preset and turn the dark and light gray inks into colors (indexed palette, no extra time or size).
-
-Files never leave your device. Page decoding runs in WebAssembly across several Web Workers, and pages are stored with a `RunLengthDecode` + `FlateDecode` filter chain, which is about twice as fast to encode and ~20% smaller than plain Flate.
-
-Tested with Manta notebooks (Chauvet 3.x firmware). Other models should work (the parser follows supernotelib) but have not been verified with real files yet: please open an issue, ideally with a sample `.note`.
-
-To host it, enable GitHub Pages on the `main` branch (root). `index.html` is prebuilt and self-contained. Build with `node build.mjs`.
-
-Try it: https://mario-gomezc-um-es.github.io/inkdex/ · Support the project: https://ko-fi.com/mariogc
-
-License: Apache 2.0. The `.note` parsing is ported from **supernotelib** by jya (Apache 2.0). Not affiliated with Supernote or Ratta.
+Inkdex is not affiliated with Supernote or Ratta.

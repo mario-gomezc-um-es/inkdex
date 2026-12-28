@@ -51,7 +51,7 @@ export async function createCodec(wasmBytes) {
      * Vectoriza la página actual: devuelve el flujo de contenido PDF (comprimido)
      * con los trazos como rellenos de curvas, en coordenadas de píxel (y hacia abajo).
      */
-    /** ink: { light: [r,g,b] | null, dark: [r,g,b] | null } (0..1) recolors the gray tones. */
+    /** ink: { light, dark, black: [r,g,b] (0..1) | null } recolours the three ink grays. */
     async vectorizeCurrent(W, H, eps = 1, ink = null) {
       const CLS = SRC + 2 * total + 4096;
       const MASK = CLS + total;
@@ -72,7 +72,7 @@ export async function createCodec(wasmBytes) {
         }
         if (!n) continue;
         const pts = new Int32Array(memory.buffer, TOUT, n);
-        const col = ink && (level === 1 ? ink.light : level === 2 ? ink.dark : null);
+        const col = ink && (level === 1 ? ink.light : level === 2 ? ink.dark : ink.black);
         const fill = col ? `${col.map((v) => +v.toFixed(3)).join(' ')} rg\n` : `${(gray / 255).toFixed(3)} g\n`;
         parts.push(fill, contoursToPath(pts, eps), "f\n");
       }
