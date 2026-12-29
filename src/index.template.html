@@ -172,6 +172,19 @@ main{max-width:1240px;margin:0 auto;padding:12px 24px 72px;display:grid;gap:28px
 .tile img{width:100%;max-width:120px;height:40px;object-fit:contain}
 .tile[aria-pressed=true]{border:2px solid var(--ink);padding:7px 5px 5px;color:var(--ink);font-weight:600}
 @media (prefers-color-scheme:dark){.tile img{filter:invert(1)}}
+.dtiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dtiles img{height:34px;max-width:100%}
+.dplace-wrap{display:flex;gap:14px;align-items:flex-start;flex:1}
+.dplace{position:relative;flex:none;width:150px;aspect-ratio:3/4;background:#fff;border:1px solid var(--rule);border-radius:6px;overflow:hidden;
+  background-image:repeating-linear-gradient(180deg,transparent 0 13px,#ececf0 13px 14px)}
+.dpimg{position:absolute;cursor:grab;touch-action:none;user-select:none;-webkit-user-drag:none;outline:1px dashed #6e6e73;outline-offset:1px}
+.dpimg:active{cursor:grabbing}
+.dplace-side{display:grid;gap:8px;align-content:start}
+.drange{display:flex;flex-wrap:wrap;gap:8px 16px}
+.drange label{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 8px;font-size:13.5px;color:var(--soft)}
+.drange input{width:120px;min-height:32px;border:1px solid var(--rule);border-radius:8px;padding:0 9px;background:var(--card);font-size:14.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+.drange small{grid-column:2;font-size:12px;color:var(--soft);min-height:15px}
+.link[disabled]{opacity:.35;cursor:default}
 .tpl-file{display:flex;align-items:center;gap:10px;font-size:13.5px}
 .tpl-file img{width:42px;height:56px;object-fit:cover;border:1px solid var(--rule);border-radius:4px;background:#fff}
 .crow{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px 10px;min-height:40px;flex-wrap:wrap}
@@ -351,6 +364,7 @@ main{max-width:1240px;margin:0 auto;padding:12px 24px 72px;display:grid;gap:28px
 const WORKER_SRC = {{WORKER}};
 const WASM_B64 = "{{WASM}}";
 const CAL_THUMBS = {{CALTHUMBS}};
+const DATE_FONTS = {{DATEFONTS}};
 {{APP}}
 </script>
 </body>

@@ -414,7 +414,7 @@ export function buildPdf(doc) {
 
   // Calendar: planned now, so the page tree knows how many pages it takes
   const calOpt = doc.calendar && (doc.calendar.place === 'before' || doc.calendar.place === 'after') ? doc.calendar : null;
-  const calData = calOpt ? calendarDays(doc.pages, doc.keywords || []) : null;
+  const calData = calOpt ? calendarDays(doc.pages, doc.keywords || [], calOpt.from ?? null, calOpt.to ?? null) : null;
   let plan = null;
   if (calData) {
     let startY = -1;
@@ -537,6 +537,7 @@ export function buildPdf(doc) {
     linksByPage.get(l.page).push(l);
   }
   const tplId = doc.template ? w.add(imageDict(doc.template), doc.template.data) : 0;
+  const stampIds = new Map();
   const numFont = fam.regular;
   doc.pages.forEach((pg, i) => {
     const pf = pageFonts(fonts);
@@ -553,6 +554,19 @@ export function buildPdf(doc) {
       xo.push(`/Im0 ${imgId} 0 R`);
       pre += `q ${pg.width} 0 0 ${pg.height} 0 0 cm /Im0 Do Q\n`;
     }
+    // Dates put on the page (as Ink Date would): a small gray picture with its own transparency,
+    // coloured like the ink. Each distinct date is stored once and reused by its pages.
+    (pg.stamps || []).forEach((st, k) => {
+      const img = doc.stampImages && doc.stampImages[st.key];
+      if (!img) return;
+      if (!stampIds.has(st.key)) {
+        const mask = w.add(imageDict({ width: img.width, height: img.height, filter: 'rlflate' }), img.alpha);
+        const dict = imageDict({ width: img.width, height: img.height, filter: 'rlflate' }, false, pageCs).replace(/>>$/, `/SMask ${mask} 0 R>>`);
+        stampIds.set(st.key, w.add(dict, img.gray));
+      }
+      xo.push(`/D${k} ${stampIds.get(st.key)} 0 R`);
+      pre += `q ${img.width} 0 0 ${img.height} ${num(st.x)} ${num(pg.height - st.y - img.height)} cm /D${k} Do Q\n`;
+    });
     (pg.overlays || []).forEach((o, k) => {
       const st = typeof o.style === 'number' ? o.style : styleIndex(o.style);
       if (!headCustom(col, st)) return;

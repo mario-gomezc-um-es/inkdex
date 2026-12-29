@@ -72,7 +72,7 @@ export function parseDate(s, compact) {
  * (output page). Returns null when there are none, else {d0, d1, page[]}: the first output
  * page of each day from d0 to d1, -1 for days without notes.
  */
-export function calendarDays(pages, keywords) {
+export function calendarDays(pages, keywords, from = null, to = null) {
   const dd = [], pp = [];
   pages.forEach((p, i) => {
     const id = p.pageId || '';
@@ -83,6 +83,10 @@ export function calendarDays(pages, keywords) {
     if (k.page < 0 || k.page >= pages.length || !k.text) continue;
     const z = parseDate(k.text, false);
     if (z !== null) { dd.push(z); pp.push(k.page); }
+  }
+  // Only the days between from and to (day numbers), when given
+  for (let i = dd.length - 1; i >= 0; i--) {
+    if ((from !== null && dd[i] < from) || (to !== null && dd[i] > to)) { dd.splice(i, 1); pp.splice(i, 1); }
   }
   if (!dd.length) return null;
   const d0 = Math.min(...dd), d1 = Math.max(...dd);

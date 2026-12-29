@@ -38,7 +38,7 @@
   const INK_DEFAULT = [1, 2, 3, 4];
   const HEAD_DEFAULT = [{ box: 4, text: 1, alpha: 1 }, { box: 2, text: 4, alpha: 1 }, { box: 3, text: 1, alpha: 1 }, { box: 1, text: 4, alpha: 1 }];
   const ALPHA = [1, 0.6, 0.3];
-  const SECTIONS = ['index', 'cover', 'calendar', 'numbers', 'template', 'colours', 'export'];
+  const SECTIONS = ['index', 'cover', 'calendar', 'dates', 'numbers', 'template', 'colours', 'export'];
   const CODES = [TITLE_STYLES.STRIPES, TITLE_STYLES.GRAY_WHITE, TITLE_STYLES.GRAY_BLACK, TITLE_STYLES.BLACK_WHITE];
 
   /** The box colour laid over white paper at the chosen opacity. */
@@ -57,7 +57,10 @@
     template: 'keep', stars: 'bookmarks', cover: 'none', coverDate: false,
     numbering: 'none', numberFrom: 'note', font: 'helvetica', align: 'center', titleSize: 88, subtitleSize: 48,
     strokes: 'image', ink: [...INK_DEFAULT], head: HEAD_DEFAULT.map((h) => ({ ...h })),
-    calPlace: 'off', calStart: 'new', calLayout: 'days', calStyle: 'latex', calSize: 'm', calTitleSize: 48,
+    calPlace: 'off', calStart: 'new', calLayout: 'days', calStyle: 'latex', calSize: 'm', calTitleSize: 48, calFrom: '', calTo: '',
+    // dates on the pages, as Ink Date draws them
+    stampOn: 'off', stampStyle: 'classic', stampWeekday: true, stampMonthNumber: false, stampOrder: 'dmy', stampSep: '/',
+    stampShortYear: false, stampZero: true, stampSize: 'M', stampSpot: null, stampFrom: '', stampTo: '',
   };
   const standard = () => JSON.parse(JSON.stringify(STANDARD));
   const ONE_OF = {
@@ -66,6 +69,8 @@
     font: ['helvetica', 'times', 'courier', 'latex'], align: ['center', 'left'], strokes: ['image', 'vector'],
     calPlace: ['off', 'before', 'after'], calStart: ['new', 'below'], calLayout: ['days', 'months', 'weeks'],
     calStyle: ['latex', 'methods', 'dots', 'blocks'], calSize: ['s', 'm', 'l'],
+    stampOn: ['off', 'all', 'first'], stampStyle: DATE_DESIGNS, stampOrder: ['dmy', 'mdy', 'ymd'], stampSep: ['/', '-', '.'],
+    stampSize: ['XS', 'S', 'M', 'L', 'XL'],
   };
   const int = (x, lo, hi, d) => (Number.isInteger(x) && x >= lo && x <= hi ? x : d);
 
@@ -74,7 +79,10 @@
     const s = standard();
     if (!raw || typeof raw !== 'object') return s;
     for (const k of Object.keys(ONE_OF)) if (ONE_OF[k].includes(raw[k])) s[k] = raw[k];
-    if (typeof raw.coverDate === 'boolean') s.coverDate = raw.coverDate;
+    for (const k of ['coverDate', 'stampWeekday', 'stampMonthNumber', 'stampShortYear', 'stampZero']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
+    for (const k of ['calFrom', 'calTo', 'stampFrom', 'stampTo']) if (typeof raw[k] === 'string') s[k] = raw[k].slice(0, 20);
+    const sp = raw.stampSpot;
+    if (sp && Number.isFinite(sp.x) && Number.isFinite(sp.y)) s.stampSpot = { x: Math.min(1, Math.max(0, sp.x)), y: Math.min(1, Math.max(0, sp.y)) };
     s.titleSize = int(raw.titleSize, 40, 140, s.titleSize);
     s.subtitleSize = int(raw.subtitleSize, 24, 96, s.subtitleSize);
     s.calTitleSize = int(raw.calTitleSize, 24, 120, s.calTitleSize);
@@ -327,6 +335,7 @@
         updateProgress(entry);
       });
       entry.progress = null; entry.building = true; updateProgress(entry);
+      const stamps = await dateStamps(note, list, pages, s);
 
       const heads = includedHeadings(entry).filter((h) => outOf.has(h.page));
       const headings = [];
@@ -350,7 +359,8 @@
         header: { font: s.font, titleSize: s.titleSize, subtitleSize: s.subtitleSize, align: s.align },
         cover: s.cover !== 'none' ? { style: s.cover, date: s.coverDate ? t('dateText', new Date()) : '' } : null,
         numbering: s.numbering !== 'none' ? { position: s.numbering } : null,
-        calendar: s.calPlace !== 'off' ? { place: s.calPlace, below: s.calStart === 'below', layout: s.calLayout, style: s.calStyle, size: s.calSize, titleSize: s.calTitleSize } : null,
+        calendar: s.calPlace !== 'off' ? { place: s.calPlace, below: s.calStart === 'below', layout: s.calLayout, style: s.calStyle, size: s.calSize, titleSize: s.calTitleSize, from: dayOf(s.calFrom), to: dayOf(s.calTo) } : null,
+        stampImages: stamps ? stamps.images : null,
         template,
         colors,
         pageWidth: note.width, pageHeight: note.height,
@@ -373,6 +383,39 @@
     entry.building = false;
     renderFile(entry);
     renderGlobal();
+  }
+
+  /**
+   * The dates to put on the pages: each page's creation date (its PAGEID), drawn as Ink Date
+   * would. Pages Ink Date has dated already (they carry its keyword) are left as they are, and
+   * with "first page of each day" so is the rest of that day. Adds `stamps` to the pages.
+   */
+  async function dateStamps(note, list, pages, s) {
+    if (s.stampOn === 'off' || !(await loadDateFonts())) return null;
+    const from = dayOf(s.stampFrom), to = dayOf(s.stampTo);
+    const inkDated = new Set(note.keywords.filter((k) => parseDate(k.text, false) !== null).map((k) => k.page));
+    const seen = new Set(), images = {};
+    for (let i = 0; i < list.length; i++) {
+      const p = note.pages[list[i]];
+      const z = p.pageId && p.pageId[0] === 'P' ? parseDate(p.pageId.slice(1), true) : null;
+      if (z === null || (from !== null && z < from) || (to !== null && z > to)) continue;
+      if (inkDated.has(list[i])) { seen.add(z); continue; }
+      if (s.stampOn === 'first' && seen.has(z)) continue;
+      seen.add(z);
+      const key = String(z);
+      if (!images[key]) {
+        const [y, m, d] = civilFromDays(z);
+        const dd = drawDateDesign(s.stampStyle, dateTextFor(y, m, d, stampSettings(s), lang), DATE_SIZE_SCALE[s.stampSize], s.stampWeekday);
+        const px = dd.canvas.getContext('2d').getImageData(0, 0, dd.width, dd.height).data;
+        const gray = new Uint8Array(dd.width * dd.height), alpha = new Uint8Array(dd.width * dd.height);
+        for (let j = 0, q = 0; j < gray.length; j++, q += 4) { gray[j] = px[q]; alpha[j] = px[q + 3]; }
+        images[key] = { width: dd.width, height: dd.height, gray: await deflate(packbitsJs(gray)), alpha: await deflate(packbitsJs(alpha)) };
+      }
+      const img = images[key], pg = pages[i];
+      const pos = datePlace(img.width, img.height, { width: pg.width, height: pg.height }, s.stampSpot);
+      pg.stamps = [{ key, x: pos.x, y: pos.y }];
+    }
+    return { images };
   }
 
   /* -------------------------------- your own template ------------------------------ */
@@ -530,6 +573,10 @@
       case 'calendar':
         return s.calPlace === 'off' ? t('off')
           : [t('layouts')[s.calLayout], t('looks')[s.calStyle], t('calSizes')[s.calSize], t('calSum', s.calPlace)].join(' · ');
+      case 'dates':
+        return s.stampOn === 'off' ? t('off')
+          : [t('designNames')[s.stampStyle], s.stampOn === 'all' ? t('everyPage') : t('firstOfDay'),
+            dayOf(s.stampFrom) !== null || dayOf(s.stampTo) !== null ? t('ranged') : ''].filter(Boolean).join(' · ');
       case 'numbers':
         return s.numbering === 'none' ? t('numNone') : `${t('numSum')[s.numbering]} · ${s.numberFrom === 'one' ? t('fromOneSum') : t('fromNoteSum')}`;
       case 'template':
@@ -564,6 +611,76 @@
     </details>`;
   };
 
+  /** A typed date ("15 12 2026", "15/12/2026"…) as a day number, or null: anything else is ignored. */
+  function dayOf(text) {
+    const d = parseTypedDate(text);
+    return d ? daysFromCivil(d.y, d.m, d.d) : null;
+  }
+  const shortDate = (d) => `${d.d} ${t('pdfLabels').months[d.m - 1].slice(0, 3).toLowerCase()} ${d.y}`;
+  const rangeOk = (text) => { const d = parseTypedDate(text); return d ? '✓ ' + shortDate(d) : ''; };
+  const rangeInputs = (kFrom, vFrom, kTo, vTo) => `<div class="drange">
+      <label><span>${esc(t('from'))}</span><input type="text" data-range="${kFrom}" value="${esc(vFrom)}" placeholder="00 00 0000" inputmode="numeric" spellcheck="false"><small data-ok="${kFrom}">${esc(rangeOk(vFrom))}</small></label>
+      <label><span>${esc(t('to'))}</span><input type="text" data-range="${kTo}" value="${esc(vTo)}" placeholder="00 00 0000" inputmode="numeric" spellcheck="false"><small data-ok="${kTo}">${esc(rangeOk(vTo))}</small></label>
+    </div>`;
+
+  /* ------------------------------ date previews ------------------------------ */
+  const previewCache = new Map();
+  const stampSettings = (s) => ({ order: s.stampOrder, sep: s.stampSep, shortYear: s.stampShortYear, zero: s.stampZero, monthNumber: s.stampMonthNumber });
+  const firstPageSize = () => { const n = files.find((f) => f.note); return n ? { width: n.note.width, height: n.note.height } : { width: 1920, height: 2560 }; };
+
+  /** Draws the design tiles and the date in the placement box, once the date fonts are in. */
+  async function fillDatePreviews() {
+    if (!document.querySelector('[data-dprev], [data-dplace]')) return;
+    if (!(await loadDateFonts())) return;
+    const s = slot();
+    const now = new Date();
+    const text = dateTextFor(now.getFullYear(), now.getMonth() + 1, now.getDate(), stampSettings(s), lang);
+    const base = JSON.stringify([stampSettings(s), s.stampWeekday, lang, now.toDateString()]);
+    for (const img of document.querySelectorAll('[data-dprev]')) {
+      const k = img.dataset.dprev, key = k + base;
+      if (!previewCache.has(key)) previewCache.set(key, drawDateDesign(k, text, 0.6, s.stampWeekday).canvas.toDataURL());
+      img.src = previewCache.get(key);
+    }
+    const pimg = document.querySelector('[data-dplace]');
+    const box = document.getElementById('dplace');
+    if (pimg && box) {
+      const page = firstPageSize();
+      const dd = drawDateDesign(s.stampStyle, text, DATE_SIZE_SCALE[s.stampSize], s.stampWeekday);
+      box.style.aspectRatio = `${page.width} / ${page.height}`;
+      const pos = datePlace(dd.width, dd.height, page, s.stampSpot);
+      Object.assign(pimg.style, { left: `${(pos.x / page.width) * 100}%`, top: `${(pos.y / page.height) * 100}%`, width: `${(dd.width / page.width) * 100}%` });
+      pimg.dataset.w = dd.width / page.width; pimg.dataset.h = dd.height / page.height;
+      pimg.src = dd.canvas.toDataURL();
+      pimg.hidden = false;
+    }
+  }
+
+  // Dragging the date in the placement box sets its spot (its top-left corner, as shares of the page).
+  let drag = null;
+  document.addEventListener('pointerdown', (e) => {
+    const img = e.target.closest('[data-dplace]');
+    if (!img) return;
+    e.preventDefault();
+    const box = img.parentElement.getBoundingClientRect(), r = img.getBoundingClientRect();
+    drag = { img, box, dx: e.clientX - r.left, dy: e.clientY - r.top, spot: null };
+    img.setPointerCapture(e.pointerId);
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const { img, box } = drag;
+    const wf = Number(img.dataset.w) || 0, hf = Number(img.dataset.h) || 0;
+    const x = Math.min(Math.max(0, (e.clientX - drag.dx - box.left) / box.width), Math.max(0, 1 - wf));
+    const y = Math.min(Math.max(0, (e.clientY - drag.dy - box.top) / box.height), Math.max(0, 1 - hf));
+    img.style.left = `${x * 100}%`; img.style.top = `${y * 100}%`;
+    drag.spot = { x, y };
+  });
+  document.addEventListener('pointerup', () => {
+    if (!drag) return;
+    const spot = drag.spot;
+    drag = null;
+    if (spot) { slot().stampSpot = spot; settingsChanged(false); }
+  });
+
   function headCounts() {
     const counts = [0, 0, 0, 0];
     for (const f of files) if (f.note) for (const tt of f.note.titles) counts[styleIndex(tt.style)]++;
@@ -597,8 +714,30 @@
           opt(t('size'), seg('calSize', s.calSize, ['s', 'm', 'l'].map((k) => [k, t('calSizes')[k]]))) +
           opt(t('calTitle'), stepper('calTitleSize', t('size'), s.calTitleSize, 24, 120, 4)) +
           opt(t('start'), seg('calStart', s.calStart, [['new', t('newPage')], ['below', t('below')]]), s.calPlace !== 'after' && !off ? 'dim' : '') +
+          opt(t('dateRange'), rangeInputs('calFrom', s.calFrom, 'calTo', s.calTo)) +
           '</div>' +
           `<p class="hint">${esc(t('calHint'))}</p>`;
+      }
+      case 'dates': {
+        const off = s.stampOn === 'off';
+        const ex = t('orderExamples');
+        return opt('', seg('stampOn', s.stampOn, [['off', t('off')], ['all', t('everyPage')], ['first', t('firstOfDay')]])) +
+          `<div class="${off ? 'dim' : ''}">` +
+          opt(t('design'), `<div class="tiles dtiles">${DATE_DESIGNS.map((k) =>
+            `<button type="button" class="tile" data-set="stampStyle" data-val="${k}" aria-pressed="${s.stampStyle === k}"><img data-dprev="${k}" alt="">${esc(t('designNames')[k])}</button>`).join('')}</div>`) +
+          opt(t('weekdayLabel'), seg('stampWeekday', String(s.stampWeekday), [['true', t('show')], ['false', t('hide')]])) +
+          opt(t('monthLabel'), seg('stampMonthNumber', String(s.stampMonthNumber), [['false', t('monthWord')], ['true', t('monthNumber')]])) +
+          opt(t('orderLabel'), seg('stampOrder', s.stampOrder, [['dmy', ex[0]], ['mdy', ex[1]], ['ymd', ex[2]]])) +
+          opt(t('numbersLabel'), seg('stampSep', s.stampSep, [['/', '/'], ['-', '-'], ['.', '.']]) +
+            seg('stampShortYear', String(s.stampShortYear), [['false', '2005'], ['true', '05']]) +
+            seg('stampZero', String(s.stampZero), [['true', '04'], ['false', '4']])) +
+          opt(t('size'), seg('stampSize', s.stampSize, ['XS', 'S', 'M', 'L', 'XL'].map((k) => [k, k]))) +
+          opt(t('placeLabel'), `<div class="dplace-wrap"><div class="dplace" id="dplace"><img class="dpimg" data-dplace alt="" hidden></div>
+              <div class="dplace-side"><p class="hint" style="margin:0">${esc(t('dragHint'))}</p>
+              <button type="button" class="link" data-stamp-reset ${s.stampSpot ? '' : 'disabled'}>${esc(t('topRight'))}</button></div></div>`) +
+          opt(t('dateRange'), rangeInputs('stampFrom', s.stampFrom, 'stampTo', s.stampTo)) +
+          '</div>' +
+          `<p class="hint">${esc(t('datesHint'))}</p>`;
       }
       case 'numbers':
         return opt('', seg('numbering', s.numbering, [['none', t('numNone')], ['bottom-center', t('numBottom')], ['bottom-corner', t('numCorner')], ['top-corner', t('numTop')]])) +
@@ -649,6 +788,7 @@
         </div>`;
     }).join('');
     if (focusSel) { const el = document.querySelector(focusSel); if (el) el.focus({ preventScroll: true }); }
+    fillDatePreviews();
   }
 
   /** After a change: save, redraw the panel and mark every finished PDF as out of date. */
@@ -1030,7 +1170,7 @@
       const key = setBtn.dataset.set, val = setBtn.dataset.val;
       if (key.startsWith('level:')) s.levels[Number(key.slice(6))] = Number(val);
       else if (key === 'template' && val === 'custom' && !customTpl) { s.template = 'custom'; settingsChanged(true); $('#tpl-file')?.click(); return; }
-      else s[key] = val;
+      else s[key] = typeof STANDARD[key] === 'boolean' ? val === 'true' : val;
       const relist = key.startsWith('level:') || key === 'template';
       settingsChanged(key === 'template', focusOf(setBtn));
       if (relist) files.forEach((f) => { if (f.namesOpen || key === 'template') renderFile(f); });
@@ -1051,6 +1191,7 @@
     }
     const al = e.target.closest('[data-alpha]');
     if (al) { const i = Number(al.dataset.alpha); s.head[i] = { ...s.head[i], alpha: Number(al.dataset.a) }; settingsChanged(false, focusOf(al)); return; }
+    if (e.target.closest('[data-stamp-reset]')) { s.stampSpot = null; settingsChanged(false); return; }
     if (e.target.closest('[data-tpl-drop]')) { customTpl = null; customTplState = ''; settingsChanged(true); return; }
 
     // ---- pages and viewer ----
@@ -1124,6 +1265,15 @@
   });
 
   document.addEventListener('input', (e) => {
+    const rg = e.target.closest && e.target.closest('[data-range]');
+    if (rg) {
+      slot()[rg.dataset.range] = rg.value.slice(0, 20);
+      saveSettings();
+      const ok = document.querySelector(`[data-ok="${rg.dataset.range}"]`);
+      if (ok) ok.textContent = rangeOk(rg.value);
+      files.forEach((f) => { stale(f); renderActions(f); });
+      return;
+    }
     const li = e.target.closest('.file');
     const entry = li && files.find((f) => 'file-' + f.id === li.id);
     if (!entry) return;

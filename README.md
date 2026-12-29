@@ -14,6 +14,8 @@ The PDF opens with an index of your handwritten headings, shown as you wrote the
 
 You can add a cover in one of three designs (Minimal, LaTeX with Computer Modern embedded, or Block), with today's date if you like. A calendar can go before or after the index, or right below it. It marks the days you wrote on, taken from the date each page was created and from the dates the Ink Date plugin leaves as keywords, and every day with notes links to its first page. It comes in three layouts (days, months, weeks), four looks (LaTeX, Methods, Dots, Blocks) and three sizes.
 
+Every page can also carry its date. A `.note` file keeps the day each page was created, so Inkdex can write that date on every page, or only on the first page of each day, in the same fifteen designs as the Ink Date plugin, with the same choices of weekday, month as a word or a number, order, separators and size. You drag the date to where it should go. Pages you already dated with Ink Date are left as they are. Both the dates and the calendar take an optional range, typed like `15 12 2026` with spaces, dots, commas, dashes or slashes; anything that can't be read is simply ignored.
+
 Colours work through a palette, so they cost no time and no size. Each Supernote gray (black, dark gray, light gray and white) can become one of 18 soft colours, and each heading style can have its own box and letter colours at three opacities. Whatever you leave alone stays exactly as it was.
 
 Page numbers can sit at the bottom, in the corner or at the top, counted as in the notebook or from 1; the cover, calendar and index pages are not counted, and the index and sidebar use the same numbers. The background template can be kept, removed or replaced with your own PNG, JPG or PDF. Strokes can stay as images or become vector curves that are sharp at any zoom.
@@ -58,6 +60,7 @@ node build.mjs
 | `src/rle.c` | Decoder and PackBits encoder in WebAssembly |
 | `src/codec.js` | Wrapper for the WebAssembly module |
 | `src/calendar.js` | Calendar pages, ported from the plugin |
+| `src/datestamp.js` | The fifteen Ink Date designs, drawn in the browser |
 | `src/pdf.js` | PDF writer: index, cover, calendar, colours, links and bookmarks |
 | `src/worker.js` | What each worker thread does |
 | `src/app.js`, `src/i18n.js` | Interface and texts (English and Spanish) |
@@ -71,6 +74,6 @@ Inkdex is free. If it saves you time, pull requests are welcome, and so is a cof
 
 ## License and credits
 
-Apache License 2.0 (see `LICENSE`). The `.note` reader is ported from **supernotelib** by jya (Apache 2.0); see `NOTICE`. CMU Serif is under the SIL Open Font License (`src/fonts/CMU-OFL.txt`). The vectorizer is our own and does not use potrace.
+Apache License 2.0 (see `LICENSE`). The `.note` reader is ported from **supernotelib** by jya (Apache 2.0); see `NOTICE`. The Computer Modern fonts (CMU Serif, Sans Serif and Typewriter) are under the SIL Open Font License (`src/fonts/CMU-OFL.txt`). The vectorizer is our own and does not use potrace.
 
 Inkdex is not affiliated with Supernote or Ratta.
